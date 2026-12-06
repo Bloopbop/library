@@ -77,5 +77,15 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+  test: {
+    include: ['src/**/*.test.ts'],
+    environment: 'node',
+    // `npm run coverage` writes coverage/lcov.info; CI sends it to Repowise.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,svelte}'],
+      exclude: ['src/**/*.test.ts', 'src/lib/testing/**'],
+      reporter: ['text-summary', 'lcov'],
+    },
+  },
 });

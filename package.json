@@ -10,12 +10,14 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "tokens": "node scripts/build-tokens.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.1",
     "fake-indexeddb": "^6.0.0",
     "svelte": "^5.57.3",
     "svelte-check": "^4.7.8",

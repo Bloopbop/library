@@ -88,6 +88,7 @@ npm install
 npm run dev                                  # development server
 npm run check                                # svelte-check and TypeScript
 npm test                                     # unit tests (vitest), on the sample vault
+npm run coverage                             # the same, writing coverage/lcov.info (CI sends it to Repowise)
 BASE_PATH=/library/ npm run build            # production build in dist/
 python3 tests/e2e/companion.py /tmp/shots    # browser test: see tests/e2e/README.md
 ```

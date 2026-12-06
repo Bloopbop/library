@@ -22,6 +22,9 @@ S24, 360 × 780 CSS pixels). It replaces the Screening Room app
   browser test (`tests/e2e/README.md`). Say in the pull request what ran and
   how many checks passed.
 - `docs/status.md` lists what is waiting on someone. Keep it current.
+- For any question about this codebase, call a Repowise tool first (get_answer
+  for how/where/why questions, search_codebase for an identifier, get_context
+  for callers or a file).
 
 ## The design
 
@@ -81,6 +84,7 @@ npm install
 npm run dev                                  # development server
 npm run check                                # svelte-check and TypeScript
 npm test                                     # unit tests (vitest), on the sample vault
+npm run coverage                             # the same, writing coverage/lcov.info (CI sends it to Repowise)
 npm run tokens                               # design/tokens.json -> src/styles/tokens.css
 BASE_PATH=/library/ npm run build            # production build in dist/
 python3 tests/e2e/companion.py /tmp/shots    # browser test: see tests/e2e/README.md
