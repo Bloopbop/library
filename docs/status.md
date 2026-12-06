@@ -1,24 +1,16 @@
 # Status
 
-As of 2026-12-05, version 0.1.0 is in its first pull request. It carries over
-the Screening Room app's tested data code (GitHub sync, the inbox notes, the
-scanner, Open Library lookups) under the new design, and fixes how a
-`*(contrarian)*` marker in the feed was read into the author's name.
+As of 2026-12-06, version 0.1.0 is live at `https://bloopbop.github.io/library/`
+and installed on the phone. The repository is public, Pages deploys from
+GitHub Actions on each merge to `main`, and the device check passed on the
+phone: reading the vault, writing notes, barcode scanning, book lookups and
+storage.
 
 ## Waiting
 
-- **The repository is still private.** GitHub reports `Bloopbop/library` as
-  private, and Pages is free only for public repositories. Settings → General
-  → Danger Zone → Change visibility → Public.
-- **Pages.** Settings → Pages → Source: *GitHub Actions*. The first deploy runs
-  when the pull request is merged.
-- **On the phone.** Install from `https://bloopbop.github.io/library/`, enter
-  `Bloopbop/book_brain`, paste the vault token (the Screening Room one works),
-  and set the Obsidian vault name to `obsidian_books`. Then Settings → Run the
-  check.
-- **Retiring the Screening Room app.** Once Library has passed its check and a
-  few real notes have been filed, uninstall the Screening Room app from the
-  phone. Both write the same notes, so running both for a while is safe.
+- **Retiring the Screening Room app.** Once Claude has filed a few notes sent
+  from Library, uninstall the Screening Room app from the phone. Both write
+  the same notes, so running both for a while is safe.
 
 ## Next
 
