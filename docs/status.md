@@ -6,14 +6,11 @@ GitHub Actions on each merge to `main`, and the device check passed on the
 phone: reading the vault, writing notes, barcode scanning, book lookups and
 storage.
 
-## Waiting
+Repowise indexes the repository for Claude, checks each pull request with its
+PR bot (free checks, no AI review), and takes a test coverage report from
+every CI run.
 
-- **Repowise PR bot.** Repowise indexes this repository and answers Claude's
-  questions about it. CI sends it a test coverage report on each run, but
-  Repowise turns the report away until its PR bot is installed on this
-  repository: https://github.com/apps/repowise-bot/installations/new. The
-  bot also adds Repowise's checks to pull requests, and once it is on, Claude
-  can add the runtime evidence workflow.
+## Waiting
 
 - **Retiring the Screening Room app.** Once Claude has filed a few notes sent
   from Library, uninstall the Screening Room app from the phone. Both write
