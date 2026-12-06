@@ -70,6 +70,7 @@
 .lib-spine-rate { font: 400 16px / 1 var(--font-display); white-space: nowrap; }
 .lib-spine-title { flex: 1; min-height: 0; writing-mode: vertical-rl; font: 400 15px / 1.05 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lib-spine-author { writing-mode: vertical-rl; max-height: 42%; font: 600 11px / 1 var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; opacity: 0.88; }
+.lib-spine-rate.is-pending { text-decoration: underline dashed 1px; text-underline-offset: 4px; }
 .lib-spine[aria-pressed="true"] { transform: translateY(-24px); box-shadow: inset 1.5px 0 rgb(255 255 255 / 0.28), inset -2px 0 rgb(0 0 0 / 0.14), var(--shadow-lift); }
 .lib-spine:focus-visible, .lib-book:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 

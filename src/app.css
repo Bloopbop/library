@@ -207,7 +207,6 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .quote.clamp blockquote { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .rate-actions { display: grid; gap: var(--space-2); margin-top: var(--space-5); }
 .rate-done { display: grid; gap: var(--space-3); justify-items: center; }
-.lib-spine-rate.is-pending { text-decoration: underline dashed 1px; text-underline-offset: 4px; }
 
 /* ---------- Settings ---------- */
 .setup form { display: grid; gap: var(--space-2); }
