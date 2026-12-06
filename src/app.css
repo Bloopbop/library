@@ -55,6 +55,10 @@ textarea {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* The rating rings its bar instead (components.css). */
+.lib-rating:focus-visible {
+  outline: none;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -194,8 +198,15 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .sheet-head { display: flex; align-items: center; gap: 14px; }
 .standings { margin: var(--space-4) 0 0; padding-left: 1.1rem; list-style: disc; font: 600 15px / 22px var(--font-sans); }
 .found-actions { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
-.found-actions .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .credit { margin-top: var(--space-3); }
+
+/* ---------- Rating older reads ---------- */
+.rate-hdr { padding-top: var(--space-2); }
+.rate-title { padding-top: var(--space-4); }
+.quote.clamp blockquote { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.rate-actions { display: grid; gap: var(--space-2); margin-top: var(--space-5); }
+.rate-done { display: grid; gap: var(--space-3); justify-items: center; }
 
 /* ---------- Settings ---------- */
 .setup form { display: grid; gap: var(--space-2); }

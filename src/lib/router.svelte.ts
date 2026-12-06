@@ -9,10 +9,16 @@ export type Route =
   | { name: 'shelf'; tab: ShelfTab }
   | { name: 'scan' }
   | { name: 'settings' }
+  | { name: 'rate' }
   | { name: 'book'; slug: string };
 
-/** A section of the bottom bar. A book page belongs to the section it was opened from. */
-export type Section = Exclude<Route['name'], 'book'>;
+/** A section of the bottom bar. A book page belongs to the section it was opened from; the rating run to Shelves. */
+export type Section = Exclude<Route['name'], 'book' | 'rate'>;
+
+/** The bar's section for a page that isn't a book page. */
+export function sectionOf(route: Exclude<Route, { name: 'book' }>): Section {
+  return route.name === 'rate' ? 'shelf' : route.name;
+}
 
 export function parseRoute(hash: string): Route {
   const [name, arg] = hash.replace(/^#\/?/, '').split('/');
@@ -20,6 +26,7 @@ export function parseRoute(hash: string): Route {
     case 'scout':
     case 'scan':
     case 'settings':
+    case 'rate':
       return { name };
     case 'shelf':
       return { name: 'shelf', tab: SHELF_TABS.includes(arg as ShelfTab) ? (arg as ShelfTab) : 'to-read' };
@@ -65,7 +72,7 @@ class Router {
 
   constructor() {
     if (typeof window === 'undefined') return;
-    if (this.route.name !== 'book') this.from = this.route.name;
+    if (this.route.name !== 'book') this.from = sectionOf(this.route);
     // Scroll is put back by hand, after the page for that entry has been drawn.
     history.scrollRestoration = 'manual';
     this.step = stepOf(history.state) ?? 0;
@@ -80,7 +87,7 @@ class Router {
       if (known === undefined) this.mark(this.step);
       this.canGoBack = this.step > 0;
       this.route = parseRoute(location.hash);
-      if (this.route.name !== 'book') this.from = this.route.name;
+      if (this.route.name !== 'book') this.from = sectionOf(this.route);
       this.changes++;
       const y = known === undefined ? 0 : (this.scrolls.get(this.step) ?? 0);
       void tick().then(() => window.scrollTo(0, y));

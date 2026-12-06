@@ -26,11 +26,11 @@ afterEach(() => {
 describe('syncing the vault', () => {
   it('reads the vault files and nothing in raw/', async () => {
     const vault = await sync(repo());
-    expect(vault.books).toHaveLength(6);
+    expect(vault.books).toHaveLength(7);
     expect(vault.feed).toHaveLength(4);
     expect(vault.branch).toBe('main');
     const fetched = github.calls.filter((c) => c.path.startsWith('/git/blobs/'));
-    expect(fetched).toHaveLength(12 - 2); // every file but the README and the epub
+    expect(fetched).toHaveLength(13 - 2); // every file but the README and the epub
     expect(github.calls.some((c) => c.path.includes('raw'))).toBe(false);
   });
 
@@ -40,12 +40,12 @@ describe('syncing the vault', () => {
     github.files.set('wiki/to-be-read/cranford-elizabeth-gaskell.md', '---\ntitle: "Cranford"\nauthor: "Elizabeth Gaskell"\n---\n');
     const vault = await sync(repo());
     expect(github.calls.map((c) => c.path)).toEqual(['/git/trees/main?recursive=1', expect.stringMatching(/^\/git\/blobs\//)]);
-    expect(vault.books).toHaveLength(7);
+    expect(vault.books).toHaveLength(8);
 
     github.offline = true;
     await expect(sync(repo())).rejects.toThrow(/out of reach/);
     const cached = await loadCached();
-    expect(cached?.books).toHaveLength(7);
+    expect(cached?.books).toHaveLength(8);
     expect(cached?.feed).toHaveLength(4);
   });
 

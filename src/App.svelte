@@ -2,11 +2,12 @@
   import { onMount, tick } from 'svelte';
   import ActionSheet from './components/ActionSheet.svelte';
   import NavBar from './components/NavBar.svelte';
-  import { router, type Section } from './lib/router.svelte';
+  import { router, sectionOf, type Section } from './lib/router.svelte';
   import { app } from './lib/state.svelte';
   import { freshFeed } from './lib/views';
   import BookPage from './views/BookPage.svelte';
   import Home from './views/Home.svelte';
+  import RateRun from './views/RateRun.svelte';
   import Scan from './views/Scan.svelte';
   import Scout from './views/Scout.svelte';
   import Settings from './views/Settings.svelte';
@@ -20,7 +21,7 @@
   const fresh = $derived(freshFeed().length);
   // A book page keeps the nav on the section it was opened from; opened from a link, on its own shelf.
   const section = $derived.by((): Section => {
-    if (route.name !== 'book') return route.name;
+    if (route.name !== 'book') return sectionOf(route);
     if (router.from) return router.from;
     return app.index?.book(route.slug)?.shelf === 'reading' ? 'home' : 'shelf';
   });
@@ -61,6 +62,8 @@
       {#key route.tab}<Shelves tab={route.tab} />{/key}
     {:else if route.name === 'scan'}
       <Scan />
+    {:else if route.name === 'rate'}
+      <RateRun />
     {:else if route.name === 'book'}
       {#key route.slug}<BookPage slug={route.slug} />{/key}
     {:else}

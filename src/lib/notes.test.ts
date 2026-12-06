@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toIsbn13 } from './isbn';
-import { commitMessage, localIso, noteText, notePath, parseNote } from './notes';
+import { ACTION_LABELS, commitMessage, localIso, noteText, notePath, parseNote } from './notes';
 import type { AppNote } from './types';
 
 const finish: AppNote = {
@@ -56,6 +56,15 @@ describe('notes for Claude', () => {
     expect(parseNote('---\ntype: something-else\naction: watch\n---\n')).toBeNull();
     expect(parseNote('---\ntype: app-note\naction: shout\n---\n')).toBeNull();
     expect(parseNote('plain text')).toBeNull();
+  });
+
+  it('writes a rate note for a book already shelved, with its rating', () => {
+    const text = noteText({ action: 'rate', title: 'Wide Sargasso Sea', author: 'Jean Rhys', slug: 'wide-sargasso-sea-jean-rhys', rating: 8.5, sent: '2026-12-06T09:00:00-05:00', body: '' });
+    expect(text).toBe(
+      '---\ntype: app-note\naction: rate\ntitle: "Wide Sargasso Sea"\nauthor: "Jean Rhys"\nslug: wide-sargasso-sea-jean-rhys\nrating: 8.5\nsent: 2026-12-06T09:00:00-05:00\n---\n',
+    );
+    expect(parseNote(text)).toMatchObject({ action: 'rate', rating: 8.5, slug: 'wide-sargasso-sea-jean-rhys' });
+    expect(ACTION_LABELS.rate).toBe('Rated');
   });
 
   it('names notes so they sort by time', () => {
