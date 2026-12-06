@@ -1,2 +1,93 @@
-# library
-a library of books read, curated insights, recommendations, and a book scanner
+# Library
+
+A phone app for **obsidian_books**, an Obsidian reading vault kept on GitHub
+(the `book_brain` repository) and looked after by Claude. It shows the vault as
+a bookcase: the books on the desk, the to-read shelf, the read shelf as spines
+with your 1–10 ratings, the scout's picks, the books on hand and the ones you
+passed on. A barcode scanner adds books from the shop or the shelf.
+
+The app has no recommender of its own and never edits the wiki. Every action
+(want, hold or pass on a pick; start, note, finish or stop a book; add a
+scanned book, or log one read before, with a rating) is written to the vault's
+`inbox/` as a short note. Claude files the notes at the start of the next
+session, using the vault's `screening-room-inbox` skill, and deletes them.
+Until then the app shows each note as waiting, with Undo.
+
+Barcode scanning uses the phone's own barcode reader (Chrome on Android); book
+details and covers come from [Open Library](https://openlibrary.org). It costs
+nothing to run: GitHub Pages hosts it and GitHub holds the vault.
+
+## Setting it up
+
+1. **Public repository.** GitHub Pages is free only for public repositories.
+   This one holds app code and nothing from the vault, so it can be public:
+   Settings → General → Danger Zone → Change visibility.
+2. **Hosting.** Settings → Pages → Source: *GitHub Actions*. Each push to
+   `main` builds the app and deploys it to
+   `https://<owner>.github.io/library/`.
+3. **A token for the vault.** On GitHub: Settings → Developer settings →
+   Fine-grained tokens → Generate new token. Repository access: *only* the
+   vault repository. Permissions: Contents → *Read and write*. The token
+   already made for the Screening Room app works here too.
+4. **On the phone.** Open the app's address in Chrome, then *Add to home
+   screen*. Enter the vault as `owner/name`, paste the token, and give the
+   vault's name in Obsidian (`obsidian_books`) for the Open in Obsidian links.
+   Then Settings → *Run the check*.
+
+## Privacy
+
+- The token is kept in this app's own storage on the phone (the `library-app`
+  IndexedDB database) and is only ever sent to `api.github.com`. Nothing from
+  the vault is in this repository or on the public site: the app reads the
+  vault at run time, with the token.
+- Lookups send an ISBN, a typed title, or a passed book's slug to Open
+  Library. Covers load from Open Library's cover service.
+- The app reads only the files it shows (`wiki/currently-reading/`,
+  `wiki/to-be-read/`, `wiki/shelved/`, `wiki/library/library.md`,
+  `feed/latest.md`, `dismissed.csv`, `inbox/`). It never fetches `raw/`.
+- Several GitHub Pages projects under one account share one web address, so
+  the browser treats them as one site. *Forget this vault* in Settings deletes
+  only this app's data.
+
+## The design
+
+The look comes from the **Library** design system: the Omchi palette (blush,
+forest, pink, sage, green, olive, mauve, plum), Instrument Serif and
+Instrument Sans (both under the SIL Open Font License, served from the app's
+own files), acrylic shelf ledges, spines for read books and typographic covers
+for books without art. `design/tokens.json` is the design system's token file;
+`npm run tokens` turns it into `src/styles/tokens.css`, and
+`src/styles/components.css` holds its component styles.
+
+## The notes
+
+One file per action, named so they sort by time, for example
+`inbox/2026-11-24T193000-finish-bleak-house-charles-dickens.md`:
+
+```markdown
+---
+type: app-note
+action: finish
+title: "Bleak House"
+author: "Charles Dickens"
+slug: bleak-house-charles-dickens
+rating: 8.5
+sent: 2026-11-24T19:30:00-05:00
+---
+Esther's chapters carried it.
+```
+
+`action` is one of `watch`, `pass`, `hold`, `start`, `note`, `finish`,
+`abandon`, `add` or `read`. The format is the one the vault's
+`screening-room-inbox` skill reads; it is unchanged from the Screening Room app.
+
+## Development
+
+```bash
+npm install
+npm run dev                                  # development server
+npm run check                                # svelte-check and TypeScript
+npm test                                     # unit tests (vitest), on the sample vault
+BASE_PATH=/library/ npm run build            # production build in dist/
+python3 tests/e2e/companion.py /tmp/shots    # browser test: see tests/e2e/README.md
+```
