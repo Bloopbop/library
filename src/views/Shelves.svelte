@@ -11,7 +11,7 @@
   import { app } from '../lib/state.svelte';
   import { spineSize } from '../lib/tones';
   import type { Book, CatalogRow } from '../lib/types';
-  import { ghosts, newestRead, newestToRead, readyNow, STANDING_LABELS } from '../lib/views';
+  import { ghosts, newestRead, newestToRead, pendingRating, readyNow, STANDING_LABELS, unrated } from '../lib/views';
 
   let { tab }: { tab: ShelfTab } = $props();
 
@@ -68,10 +68,11 @@
   });
   const justRead = $derived(ghosts(['read'], ['read']).filter((w) => matches(w.note.title, w.note.author)));
   const rated = $derived(books.filter((b) => b.shelf === 'read' && b.rating != null).length);
+  const toRate = $derived(unrated().filter((b) => !(app.prefs.notRemembered ?? []).includes(b.slug)).length);
   const spineRows = $derived.by(() => {
     const items = [
-      ...justRead.map((w) => ({ key: w.key, waiting: true, title: w.note.title, author: w.note.author, slug: w.note.slug, pages: null, rating: w.note.rating ?? null, color: '', book: null as Book | null })),
-      ...readBooks.map((b) => ({ key: b.slug, waiting: false, title: b.title, author: b.author, slug: b.slug, pages: b.pages, rating: b.dnf ? null : b.rating, color: b.spineColor, book: b as Book | null })),
+      ...justRead.map((w) => ({ key: w.key, waiting: true, title: w.note.title, author: w.note.author, slug: w.note.slug, pages: null, rating: w.note.rating ?? null, pending: false, color: '', book: null as Book | null })),
+      ...readBooks.map((b) => ({ key: b.slug, waiting: false, title: b.title, author: b.author, slug: b.slug, pages: b.pages, rating: b.dnf ? null : (pendingRating(b) ?? b.rating), pending: pendingRating(b) != null, color: b.spineColor, book: b as Book | null })),
     ];
     const rows: (typeof items)[] = [];
     let row: typeof items = [];
@@ -206,9 +207,10 @@
       <a class="lib-btn lib-btn-secondary" href={href({ name: 'book', slug: pulledBook.slug })}>Open</a>
     {:else}
       <div class="grow">
-        <p class="label">{rated} rated, {counts.read - rated} not yet</p>
+        <p class="label">{rated} rated{#if toRate}, {toRate} without a rating{/if}</p>
         <p class="meta">Tap a spine to pull it out.</p>
       </div>
+      {#if toRate}<a class="lib-btn lib-btn-secondary" href={href({ name: 'rate' })}>Rate them</a>{/if}
     {/if}
   </div>
   <div bind:clientWidth={shelfWidth}>
@@ -224,6 +226,7 @@
                 spineColor={s.color}
                 pages={s.pages}
                 rating={s.rating}
+                pending={s.pending}
                 waiting={s.waiting}
                 scale={0.8}
                 pressed={!!s.book && pulled === s.book.slug}

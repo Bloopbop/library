@@ -198,9 +198,9 @@ try:
         page.fill("input[type=password]", TOKEN)
         page.get_by_label("The vault's name in Obsidian").fill("test-vault")
         page.click("button:has-text('Save')")
-        page.wait_for_function("() => document.body.innerText.includes('3 books read')")
+        page.wait_for_function("() => document.body.innerText.includes('4 books read')")
         summary = page.locator("[data-testid=vault-summary]").inner_text()
-        check("the vault syncs with a good token", "3 books read" in summary and "2 to read" in summary and "1 on the desk" in summary, summary)
+        check("the vault syncs with a good token", "4 books read" in summary and "2 to read" in summary and "1 on the desk" in summary, summary)
         blob_paths = [c for c in calls if c[1].startswith("/git/blobs/")]
         check("only vault files are fetched, never raw/", len(blob_paths) == len([p for p in repo if not p.startswith("raw/") and p != "README.md"]))
 
@@ -213,7 +213,7 @@ try:
         check("the scout shelf counts picks to screen", "2 picks to screen, 1 held" in page.locator("[data-testid=scout-line]").inner_text())
         check("the nav badge counts picks to screen", page.locator("[data-testid=scout-badge]").inner_text() == "2")
         read_spines = page.locator("[data-testid=read-shelf] [data-testid=spine]")
-        check("the read shelf stands as spines, the rating on top", read_spines.count() == 3 and read_spines.nth(0).get_attribute("aria-label") == "Middlemarch by George Eliot, rated 9", str(read_spines.nth(0).get_attribute("aria-label")))
+        check("the read shelf stands as spines, the rating on top", read_spines.count() == 4 and read_spines.nth(0).get_attribute("aria-label") == "Middlemarch by George Eliot, rated 9", str(read_spines.nth(0).get_attribute("aria-label")))
         ready = [c.get_attribute("aria-label") for c in page.locator("[data-testid=ready-shelf] [data-testid=cover]").all()]
         check("Ready to start shows Claude's picks from the books on hand", ready == ["The Waves by Virginia Woolf", "Cranford by Elizabeth Gaskell", "Pale Fire by Vladimir Nabokov"], str(ready))
         tones = page.evaluate("() => [...document.querySelectorAll('[data-testid=spine]')].map((s) => getComputedStyle(s).backgroundColor)")
@@ -394,6 +394,78 @@ try:
         page.wait_for_selector("[data-testid=all-screened]")
         check("with nothing left to screen, the scout says so", "Nothing new to screen" in page.locator("main").inner_text())
 
+        # --- Rating older reads ------------------------------------------------
+        page.click("[data-nav=home]")
+        page.wait_for_selector("[data-testid=rate-prompt]")
+        check("the read shelf says how many older reads have no rating", "1 older read has no rating" in page.locator("[data-testid=rate-prompt]").inner_text())
+        page.click("[data-testid=rate-prompt] a")
+        page.wait_for_selector("[data-testid=rate-book]")
+        rb = page.locator("[data-testid=rate-book]").inner_text()
+        check("the rating run shows an unrated read with the words from its page", "Wide Sargasso Sea" in rb and "Read 2017" in rb and "Test text from long ago." in rb, rb.replace("\n", " "))
+        check("unfinished books are left out of the run", page.locator("[data-testid=rate-left]").inner_text().startswith("1 book without a rating"))
+        check("the run keeps Shelves lit in the nav", page.locator("[data-nav=shelf][aria-current=page]").count() == 1)
+        check("Save waits for a rating", page.locator("button:has-text('Choose a rating')").is_disabled())
+        page.focus("[data-testid=rate-book] .lib-rating")
+        page.keyboard.press("End"); page.keyboard.press("ArrowLeft"); page.keyboard.press("ArrowLeft")
+        page.screenshot(path=str(SHOTS / "11-rate.png"), full_page=True)
+        page.click("button:has-text('Save 9')")
+        path = wait_note(page, "rate", "wide-sargasso-sea")
+        text = note(path) if path else ""
+        check("Save writes a rate note with the rating and the page's slug", "action: rate" in text and "rating: 9" in text and "slug: wide-sargasso-sea-jean-rhys" in text, text)
+        page.wait_for_selector("[data-testid=rate-done]")
+        check("with every older read rated, the run says so", "1 rating sent" in page.locator("[data-testid=rate-done]").inner_text())
+        page.click("[data-testid=toast] >> text=Undo")
+        page.wait_for_selector("[data-testid=rate-book]")
+        for _ in range(50):
+            if newest("rate") is None: break
+            page.wait_for_timeout(100)
+        check("Undo takes the rating back, and the book returns to the run", newest("rate") is None)
+        page.click("button:has-text(\"Don't remember it\")")
+        page.wait_for_selector("[data-testid=rate-done] >> text=you didn't remember")
+        check("a book you don't remember leaves the run, with a way to put it back", page.locator("[data-testid=rate-book]").count() == 0)
+        page.click("[data-testid=rate-done] button:has-text('Put back')")
+        page.wait_for_selector("[data-testid=rate-book]")
+        page.focus("[data-testid=rate-book] .lib-rating")
+        page.keyboard.press("End")
+        for _ in range(4): page.keyboard.press("ArrowLeft")
+        page.click("button:has-text('Save 8')")
+        check("a book put back can be rated", wait_note(page, "rate", "wide-sargasso-sea") is not None)
+
+        page.goto(URL + "#/book/middlemarch-george-eliot")
+        page.wait_for_selector("[data-testid=book]")
+        page.click("button:has-text('Change rating')")
+        page.wait_for_selector("dialog[open] .lib-rating")
+        check("Change rating starts from the book's rating", page.locator("[data-testid=rating-figure]").inner_text() == "9" and page.locator("dialog h2").inner_text() == "Change rating")
+        page.focus("dialog .lib-rating")
+        page.keyboard.press("ArrowLeft")
+        page.click("dialog button[type=submit]")
+        path = wait_note(page, "rate", "middlemarch")
+        check("a changed rating goes to the vault as a rate note", path is not None and "rating: 8.5" in note(path))
+        hero = page.locator("[data-testid=book] .hero").inner_text()
+        check("the book page shows the new rating as waiting for Claude", "8½" in hero and "waiting for Claude" in hero, hero.replace("\n", " "))
+        page.goto(URL + "#/shelf/read")
+        page.wait_for_selector(".is-read [data-testid=spine]")
+        check("ratings on their way stand on their spines, marked as waiting",
+              page.locator("[data-testid=spine][aria-label='Middlemarch by George Eliot, rated 8½, waiting for Claude'] .lib-spine-rate.is-pending").count() == 1)
+
+        page.click("[data-nav=home]")
+        page.click("[data-testid=sync]")
+        page.wait_for_function("() => !document.querySelector('[data-testid=sync]').disabled")
+        for path in note_files():
+            text = note(path)
+            if "action: rate" in text:
+                slug = re.search(r"^slug: (.+)$", text, re.M).group(1)
+                rating = re.search(r"^rating: (.+)$", text, re.M).group(1)
+                page_path = f"wiki/shelved/{slug}.md"
+                repo[page_path] = re.sub(rb"(?m)^rating: .*$", f"rating: {rating}".encode(), repo[page_path])
+                del repo[path]
+        page.click("[data-nav=home]")
+        page.click("[data-testid=sync]")
+        page.wait_for_selector("[data-testid=read-shelf] [data-testid=spine][aria-label='Wide Sargasso Sea by Jean Rhys, rated 8']")
+        check("once Claude files the ratings, they stand on the shelf and nothing waits",
+              page.locator("[data-testid=rate-prompt]").count() == 0 and page.locator(".lib-spine-rate.is-pending").count() == 0
+              and page.locator("[data-testid=read-shelf] [data-testid=spine][aria-label='Middlemarch by George Eliot, rated 8½']").count() == 1)
+
         # --- Scan --------------------------------------------------------------
         page.click("[data-nav=scan]")
         page.click("button:has-text('Scan a barcode')")
@@ -406,7 +478,7 @@ try:
         page.evaluate(f"window.__barcode = '{MIDDLEMARCH}'")
         page.wait_for_selector("[data-testid=found]")
         found = page.locator("[data-testid=found]").inner_text()
-        check("a scanned book on the shelf is recognised by its ISBN", "Middlemarch" in found and "Read Mar 2" in found and "9 out of 10" in found, found.replace("\n", " "))
+        check("a scanned book on the shelf is recognised by its ISBN, with its changed rating", "Middlemarch" in found and "Read Mar 2" in found and "8½ out of 10" in found, found.replace("\n", " "))
         check("the camera stops after a read", page.locator(".camera.on").count() == 0 and page.evaluate("() => document.querySelector('video').srcObject === null"))
         page.fill("input[type=search]", "12345")
         page.click("button:has-text('Look up')")

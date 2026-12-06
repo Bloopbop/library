@@ -13,6 +13,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   abandon: 'Stopped',
   add: 'Want to read',
   read: 'Read before',
+  rate: 'Rated',
 };
 
 /** The note's text: YAML frontmatter, then the human's own words. Fields that don't apply are left out. */

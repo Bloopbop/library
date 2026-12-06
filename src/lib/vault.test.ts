@@ -21,6 +21,7 @@ describe('reading the vault', () => {
       'read:middlemarch-george-eliot',
       'read:the-handmaid-s-tale-margaret-atwood',
       'read:tristram-shandy-laurence-sterne',
+      'read:wide-sargasso-sea-jean-rhys',
       'reading:bleak-house-charles-dickens',
       'to-read:north-and-south-elizabeth-gaskell',
       'to-read:the-waves-virginia-woolf',

@@ -15,7 +15,7 @@ python3 tests/e2e/companion.py /tmp/shots /tmp/dist    # optional: where to put 
 
 Run it from the repository root. It builds the app with the `/library/`
 base, serves it with `vite preview` on port 4201, and prints one PASS or FAIL
-line per check (80 in all), saving screenshots of each screen. It exits non-zero if any check fails. It uses
+line per check (95 in all), saving screenshots of each screen. It exits non-zero if any check fails. It uses
 Google Chrome at `CHROME_PATH`, or `/usr/bin/google-chrome`, or else
 Playwright's own Chromium (`python3 -m playwright install chromium`).
 
@@ -27,6 +27,8 @@ It covers:
 - the shelves: ghosts for books on their way, spines, ordering and search,
   and the Passed titles looked up on Open Library once
 - the rating, by keyboard and by tap, in half points
+- rating older reads: the run, Undo, Don't remember it, Change rating on a
+  book page, ratings waiting on their spines, and Claude filing them
 - scanning and lookups, including a barcode that isn't an ISBN and a reader that fails on every frame
 - the book page (Open in Obsidian, your words, its neighbours) and its way
   back, the shelf tabs on a 360-pixel screen, and the scout once everything

@@ -175,6 +175,21 @@ class AppState {
     await store.prefs.set(this.prefs);
   }
 
+  /** Leaves a read book out of the rating run, or (remembered = true) puts it back. */
+  async setRemembered(slug: string, remembered: boolean): Promise<void> {
+    const list = new Set(this.prefs.notRemembered ?? []);
+    if (remembered) list.delete(slug);
+    else list.add(slug);
+    this.prefs = { ...this.prefs, notRemembered: [...list] };
+    await store.prefs.set(this.prefs);
+  }
+
+  /** Puts every book left out of the rating run back in. */
+  async rememberAll(): Promise<void> {
+    this.prefs = { ...this.prefs, notRemembered: [] };
+    await store.prefs.set(this.prefs);
+  }
+
   /** Deletes this app's data on this phone: token, cached vault, unsent notes. */
   async forget(): Promise<void> {
     await store.forgetAll();
@@ -203,6 +218,7 @@ const CONFIRM: Record<Action, string> = {
   abandon: 'Stopped',
   add: 'Want to read',
   read: 'Read before',
+  rate: 'Rated',
 };
 
 /** Light, dark, or the phone's own setting (no attribute: tokens.css follows prefers-color-scheme). */

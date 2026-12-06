@@ -7,7 +7,7 @@
   import { daysSince, plural, refOf, shortDate } from '../lib/format';
   import { href } from '../lib/router.svelte';
   import { app } from '../lib/state.svelte';
-  import { closing, freshFeed, ghosts, newestRead, newestToRead, readyNow, settled, syncLine } from '../lib/views';
+  import { closing, freshFeed, ghosts, newestRead, newestToRead, pendingRating, readyNow, settled, syncLine, unrated } from '../lib/views';
 
   let { now }: { now: number } = $props();
 
@@ -26,6 +26,7 @@
   const ready = $derived(readyNow().slice(0, 10));
   const queued = $derived(app.waiting.filter((w) => w.state === 'queued' || w.state === 'failed'));
   const status = $derived(syncLine(now));
+  const toRate = $derived(unrated().filter((b) => !(app.prefs.notRemembered ?? []).includes(b.slug)).length);
 </script>
 
 <header class="hdr">
@@ -117,10 +118,16 @@
       slug={book.slug}
       spineColor={book.spineColor}
       pages={book.pages}
-      rating={book.rating}
+      rating={pendingRating(book) ?? book.rating}
+      pending={pendingRating(book) != null}
       href={href({ name: 'book', slug: book.slug })}
     />
   {/each}
+  {#snippet after()}
+    {#if toRate}
+      <p class="below meta" data-testid="rate-prompt">{plural(toRate, 'older read')} {toRate === 1 ? 'has' : 'have'} no rating. <a class="acc" href={href({ name: 'rate' })}>Rate them</a></p>
+    {/if}
+  {/snippet}
 </Shelf>
 
 {#if ready.length}

@@ -3,6 +3,7 @@
   import { app, type Ask } from '../lib/state.svelte';
   import BookCover from './BookCover.svelte';
   import RatingControl from './RatingControl.svelte';
+  import { pendingRating } from '../lib/views';
 
   // One sheet for every action that asks something first. Watch and hold go straight out.
   let { ask }: { ask: Ask } = $props();
@@ -17,6 +18,7 @@
     abandon: { heading: 'Stop reading', submit: 'Stop reading', words: 'Why you stopped (optional)' },
     add: { heading: 'Want to read', submit: 'Add to To read', words: 'Why it caught your eye (optional)' },
     read: { heading: 'Read it before', submit: 'Send to the vault', words: 'When you read it, and what stayed (optional)' },
+    rate: { heading: 'Rate it', submit: 'Send the rating', words: 'A few words (optional)' },
   } as const;
   type Asked = keyof typeof COPY;
 
@@ -29,7 +31,9 @@
   let words = $state('');
   let progress = $state('');
   let reason = $state('');
-  let rating = $state<number | null>(null);
+  // Changing a rating starts from the one the book has, or the one on its way.
+  let rating = $state<number | null>(action === 'rate' && shown ? (pendingRating(shown) ?? shown.rating) : null);
+  const headingText = action === 'rate' && shown?.rating != null ? 'Change rating' : copy.heading;
   let outcome = $state<'dnf' | 'delete'>('dnf');
   let sending = $state(false);
 
@@ -54,7 +58,7 @@
     else heading?.focus();
   });
 
-  const canSend = $derived(!sending && (action !== 'note' || words.trim().length > 0));
+  const canSend = $derived(!sending && (action !== 'note' || words.trim().length > 0) && (action !== 'rate' || rating != null));
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -62,7 +66,7 @@
     sending = true;
     const extra: Record<string, unknown> = { body: words };
     if (action === 'pass' && reason.trim()) extra.reason = reason.trim().split(/\s+/)[0].toLowerCase();
-    if ((action === 'finish' || action === 'read') && rating != null) extra.rating = rating;
+    if ((action === 'finish' || action === 'read' || action === 'rate') && rating != null) extra.rating = rating;
     if (action === 'abandon') extra.outcome = outcome;
     if (action === 'note' && progress.trim()) extra.progress = progress.trim();
     // Close the dialog first, so focus goes back to the button that opened it.
@@ -84,7 +88,7 @@
         width={56}
       />
       <div>
-        <h2 id="ask-heading" class="t-m" tabindex="-1" bind:this={heading}>{copy.heading}</h2>
+        <h2 id="ask-heading" class="t-m" tabindex="-1" bind:this={heading}>{headingText}</h2>
         <p class="meta">{request.ref.title}{#if request.ref.author}{' '}· {request.ref.author}{/if}</p>
       </div>
     </div>
@@ -102,7 +106,7 @@
       <p class="meta">Claude won't suggest it again.</p>
     {/if}
 
-    {#if action === 'finish' || action === 'read'}
+    {#if action === 'finish' || action === 'read' || action === 'rate'}
       <RatingControl bind:value={rating} />
     {/if}
 

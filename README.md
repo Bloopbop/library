@@ -8,7 +8,8 @@ passed on. A barcode scanner adds books from the shop or the shelf.
 
 The app has no recommender of its own and never edits the wiki. Every action
 (want, hold or pass on a pick; start, note, finish or stop a book; add a
-scanned book, or log one read before, with a rating) is written to the vault's
+scanned book, or log one read before, with a rating; rate an older read or
+change a rating) is written to the vault's
 `inbox/` as a short note. Claude files the notes at the start of the next
 session, using the vault's `screening-room-inbox` skill, and deletes them.
 Until then the app shows each note as waiting, with Undo.
@@ -78,8 +79,10 @@ Esther's chapters carried it.
 ```
 
 `action` is one of `watch`, `pass`, `hold`, `start`, `note`, `finish`,
-`abandon`, `add` or `read`. The format is the one the vault's
-`screening-room-inbox` skill reads; it is unchanged from the Screening Room app.
+`abandon`, `add`, `read` or `rate`. The format is the one the vault's
+`screening-room-inbox` skill reads. `rate` (a rating for a book already on
+the Read shelf, new or changed) is Library's addition; the others are
+unchanged from the Screening Room app.
 
 ## Development
 

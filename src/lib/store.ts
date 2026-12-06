@@ -17,6 +17,8 @@ export interface Settings {
 /** This phone's preferences, kept apart from the vault settings. */
 export interface Prefs {
   theme: 'auto' | 'light' | 'dark';
+  /** Slugs of read books the reader doesn't remember well enough to rate: left out of the rating run. */
+  notRemembered?: string[];
 }
 
 /** A passed book's title and author, looked up once on Open Library from its slug. Empty title: no match. */

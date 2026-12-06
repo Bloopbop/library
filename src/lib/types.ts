@@ -87,7 +87,7 @@ export interface Library {
   catalog: CatalogRow[];
 }
 
-export const ACTIONS = ['watch', 'pass', 'hold', 'start', 'note', 'finish', 'abandon', 'add', 'read'] as const;
+export const ACTIONS = ['watch', 'pass', 'hold', 'start', 'note', 'finish', 'abandon', 'add', 'read', 'rate'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 /** One action taken in the app, written to the vault's inbox/ as a note for Claude. */

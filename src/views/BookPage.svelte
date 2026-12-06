@@ -6,7 +6,7 @@
   import { href, router, type Route } from '../lib/router.svelte';
   import { app } from '../lib/state.svelte';
   import { tone } from '../lib/tones';
-  import { closing } from '../lib/views';
+  import { closing, pendingRating } from '../lib/views';
 
   let { slug }: { slug: string } = $props();
 
@@ -47,9 +47,10 @@
             {#if book.shelf === 'read'}
               {#if book.dnf}
                 <p class="label">Unfinished</p>
-              {:else if book.rating != null}
-                <p class="lib-rating-num" aria-label="Rated {half(book.rating)} out of 10">{half(book.rating)}</p>
-                <p class="meta">out of 10</p>
+              {:else if (pendingRating(book) ?? book.rating) != null}
+                {@const shownRating = (pendingRating(book) ?? book.rating)!}
+                <p class="lib-rating-num" aria-label="Rated {half(shownRating)} out of 10">{half(shownRating)}</p>
+                <p class="meta">{pendingRating(book) != null ? 'out of 10, waiting for Claude' : 'out of 10'}</p>
               {:else}
                 <p class="meta">No rating yet</p>
               {/if}
@@ -80,6 +81,14 @@
         <button class="lib-btn lib-btn-primary" onclick={() => (app.ask = { action: 'finish', ref: refOf(book) })}>Finished</button>
         <button class="lib-btn lib-btn-quiet" onclick={() => (app.ask = { action: 'abandon', ref: refOf(book) })}>Stop</button>
       </div>
+    {:else if book.shelf === 'read' && !book.dnf && !notes.some((w) => w.note.action === 'rate')}
+      <div class="row pad actions">
+        {#if book.rating == null}
+          <button class="lib-btn lib-btn-primary" onclick={() => (app.ask = { action: 'rate', ref: refOf(book) })}>Rate it</button>
+        {:else}
+          <button class="lib-btn" onclick={() => (app.ask = { action: 'rate', ref: refOf(book) })}>Change rating</button>
+        {/if}
+      </div>
     {:else if book.shelf === 'to-read' && !notes.length}
       <div class="row pad actions">
         <button class="lib-btn lib-btn-primary" onclick={() => (app.ask = { action: 'start', ref: refOf(book) })}>Start reading</button>
@@ -89,7 +98,7 @@
 
     {#if book.response}
       <figure class="card quote">
-        <figcaption class="meta">You, on finishing it</figcaption>
+        <figcaption class="meta">Response</figcaption>
         <blockquote>{book.response}</blockquote>
       </figure>
     {/if}

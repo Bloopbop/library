@@ -1,7 +1,7 @@
 {
   "name": "library",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Library: a phone app for the obsidian_books reading vault. Shelves, ratings, the scout feed and a barcode scanner; every action goes to the vault as an inbox note for Claude.",
   "scripts": {

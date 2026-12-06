@@ -54,6 +54,9 @@ S24, 360 × 780 CSS pixels). It replaces the Screening Room app
   `dismissed.csv` and `inbox/`. It never fetches `raw/`.
 - It writes only new files in `inbox/`. The device check also writes
   `.library-app-check` and removes it straight away.
+- `rate` notes set or change the rating of a book already in `shelved/`
+  (the Rate older reads run, Change rating on a book page). Books marked
+  "Don't remember it" are kept out of the run in this phone's preferences.
 - `dismissed.csv` keeps only slugs. The Passed shelf names older passes by
   asking Open Library once per slug (`nameForSlug`) and keeping the answer on
   the phone.
@@ -102,7 +105,7 @@ python3 tests/e2e/companion.py /tmp/shots    # browser test: see tests/e2e/READM
   `src/lib/views.ts`: what the screens derive from the vault.
 - `src/components/`: BookCover, Spine, Shelf, RatingControl, WaitingChips,
   ActionSheet, NavBar, Icon.
-- `src/views/`: Home (the Library screen), Shelves, BookPage, Scout, Scan and
-  Settings.
+- `src/views/`: Home (the Library screen), Shelves, BookPage, RateRun (Rate
+  older reads), Scout, Scan and Settings.
 - `tests/sample-vault/` and `src/lib/testing/fake-github.ts`: the made-up vault
   and a fake GitHub API over it, for the unit tests.

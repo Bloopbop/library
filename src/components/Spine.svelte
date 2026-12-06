@@ -11,6 +11,7 @@
     spineColor = '',
     pages = null,
     rating = null,
+    pending = false,
     pressed = false,
     waiting = false,
     scale = 1,
@@ -23,6 +24,8 @@
     spineColor?: string;
     pages?: number | null;
     rating?: number | null;
+    /** The rating is on its way in a note, not yet on the page. */
+    pending?: boolean;
     pressed?: boolean;
     waiting?: boolean;
     scale?: number;
@@ -33,12 +36,12 @@
   const size = $derived(spineSize(pages, slug || title, scale));
   const style = $derived(`--w: ${size.w}px; --h: ${size.h}px; ${toneStyle(slug || title, spineColor)}`);
   const label = $derived(
-    `${title}${author ? ` by ${author}` : ''}${rating != null ? `, rated ${half(rating)}` : ''}${waiting ? ', waiting for Claude' : ''}`,
+    `${title}${author ? ` by ${author}` : ''}${rating != null ? `, rated ${half(rating)}` : ''}${waiting || pending ? ', waiting for Claude' : ''}`,
   );
 </script>
 
 {#snippet face()}
-  {#if rating != null}<span class="lib-spine-rate">{half(rating)}</span>{/if}
+  {#if rating != null}<span class="lib-spine-rate" class:is-pending={pending}>{half(rating)}</span>{/if}
   <span class="lib-spine-title">{title}</span>
   <span class="lib-spine-author">{surname(author)}</span>
 {/snippet}

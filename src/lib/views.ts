@@ -1,4 +1,4 @@
-import { ago } from './format';
+import { ago, refOf } from './format';
 import { unslug } from './slug';
 import { app, type Waiting } from './state.svelte';
 import type { Action, Book, FeedEntry } from './types';
@@ -80,4 +80,15 @@ export function syncLine(now = Date.now()): string {
   if (app.syncing) return `Syncing…${notes}`;
   if (!app.online) return `Offline, showing what was saved${notes}`;
   return `${app.vault?.syncedAt ? `Synced ${ago(app.vault.syncedAt, now)}` : 'Not synced yet'}${notes}`;
+}
+
+/** The rating a waiting rate note gives a book, until Claude files it. */
+export function pendingRating(book: Book): number | null {
+  const notes = app.waitingFor(refOf(book)).filter((w) => w.note.action === 'rate' && w.note.rating != null);
+  return notes.length ? notes[notes.length - 1].note.rating! : null;
+}
+
+/** Read books with no rating yet (not unfinished ones, nor any with a rating on its way), most recently read first. */
+export function unrated(): Book[] {
+  return newestRead().filter((b) => !b.dnf && b.rating == null && pendingRating(b) == null);
 }
