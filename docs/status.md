@@ -9,11 +9,11 @@ storage.
 ## Waiting
 
 - **Repowise PR bot.** Repowise indexes this repository and answers Claude's
-  questions about it. To get its checks on pull requests, install the
-  Repowise PR bot on this repository:
-  https://github.com/apps/repowise-bot/installations/new. CI uploads test
-  coverage to Repowise on each run; once the bot is on, Claude can add the
-  runtime evidence workflow too.
+  questions about it. CI sends it a test coverage report on each run, but
+  Repowise turns the report away until its PR bot is installed on this
+  repository: https://github.com/apps/repowise-bot/installations/new. The
+  bot also adds Repowise's checks to pull requests, and once it is on, Claude
+  can add the runtime evidence workflow.
 
 - **Retiring the Screening Room app.** Once Claude has filed a few notes sent
   from Library, uninstall the Screening Room app from the phone. Both write
