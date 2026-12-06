@@ -10,10 +10,7 @@ every CI run.
 
 ## Waiting
 
-- **The vault's rate note.** `Bloopbop/book_brain` pull request #3 teaches
-  the `screening-room-inbox` skill the new `rate` note. 0.2.0 is live:
-  merge it before the first rating from the Rate older reads run, so Claude
-  knows the note when it arrives.
-- **Retiring the Screening Room app.** Once Claude has filed a few notes sent
-  from Library, uninstall the Screening Room app from the phone. Both write
-  the same notes, so running both for a while is safe.
+- **Retiring the Screening Room app.** Claude has filed the first notes sent
+  from Library (`Bloopbop/book_brain` pull request #4), and the vault's inbox
+  skill knows the `rate` note (pull request #3). Once the app shows nothing
+  waiting, uninstall the Screening Room app from the phone.
