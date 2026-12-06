@@ -1,0 +1,137 @@
+<script lang="ts">
+  import BookCover from '../components/BookCover.svelte';
+  import Icon from '../components/Icon.svelte';
+  import WaitingChips from '../components/WaitingChips.svelte';
+  import { daysSince, half, plural, refOf, shortDate } from '../lib/format';
+  import { href, router, type Route } from '../lib/router.svelte';
+  import { app } from '../lib/state.svelte';
+  import { tone } from '../lib/tones';
+  import { closing } from '../lib/views';
+
+  let { slug }: { slug: string } = $props();
+
+  const book = $derived(app.index?.book(slug));
+  const LEDGE = { reading: 'is-reading', 'to-read': 'is-toread', read: 'is-read' } as const;
+
+  // Back returns to the page this was opened from; opened from a link, to the book's own shelf.
+  const home = $derived<Route>(book?.shelf === 'reading' ? { name: 'home' } : { name: 'shelf', tab: book?.shelf === 'read' ? 'read' : 'to-read' });
+
+  /** Opens the page in the Obsidian app, when Settings names the vault. */
+  const obsidian = $derived.by(() => {
+    const vault = app.settings?.obsidianVault?.trim();
+    if (!vault || !book) return '';
+    return `obsidian://open?vault=${encodeURIComponent(vault)}&file=${encodeURIComponent(book.path.replace(/\.md$/, ''))}`;
+  });
+</script>
+
+{#if !book}
+  <div class="topbar">
+    <button class="ibtn" onclick={() => router.back({ name: 'home' })} aria-label="Back"><Icon name="back" /></button>
+  </div>
+  <p class="empty">That book isn't in the vault any more. Claude may have moved it to another shelf.</p>
+  <p class="center"><a class="acc" href={href({ name: 'shelf', tab: 'to-read' })}>Go to the shelves</a></p>
+{:else}
+  {@const notes = app.waitingFor(refOf(book))}
+  {@const days = daysSince(book.dateStarted)}
+  <div class="topbar">
+    <button class="ibtn back" onclick={() => router.back(home)} aria-label="Back"><Icon name="back" /></button>
+    {#if obsidian}<a class="lib-btn lib-btn-quiet acc" href={obsidian}>Open in Obsidian <Icon name="external" size={18} /></a>{/if}
+  </div>
+
+  <article class="bookpage" data-testid="book">
+    <div class="lib-shelf {LEDGE[book.shelf]} flush">
+      <div class="lib-shelf-body">
+        <div class="hero">
+          <BookCover title={book.title} author={book.author} slug={book.slug} spineColor={book.spineColor} coverUrl={book.coverUrl} width={136} />
+          <div class="hero-side">
+            {#if book.shelf === 'read'}
+              {#if book.dnf}
+                <p class="label">Unfinished</p>
+              {:else if book.rating != null}
+                <p class="lib-rating-num" aria-label="Rated {half(book.rating)} out of 10">{half(book.rating)}</p>
+                <p class="meta">out of 10</p>
+              {:else}
+                <p class="meta">No rating yet</p>
+              {/if}
+              {#if book.dateRead}<p class="meta gap">Read {shortDate(book.dateRead)}</p>{/if}
+            {:else if book.shelf === 'reading'}
+              <p class="label">On the desk</p>
+              {#if book.dateStarted}<p class="meta">Started {shortDate(book.dateStarted)}{#if days != null && days > 0}, {plural(days, 'day')} in{/if}</p>{/if}
+            {:else}
+              <p class="label">To read</p>
+              {#if book.dateAdded}<p class="meta">Added {shortDate(book.dateAdded)}{#if book.recommendedBy}{' '}by {book.recommendedBy === 'human' ? 'you' : `the ${book.recommendedBy}`}{/if}</p>{/if}
+            {/if}
+          </div>
+        </div>
+        <div class="lib-ledge"></div>
+      </div>
+    </div>
+
+    <div class="pad">
+      <h1 class="t-l">{book.title}</h1>
+      <p class="meta">{book.author}{#if book.year}{' '}· {book.year}{/if}{#if book.pages}{' '}· {book.pages} pages{/if}</p>
+    </div>
+
+    {#if notes.length}<div class="pad"><WaitingChips {notes} /></div>{/if}
+
+    {#if book.shelf === 'reading' && !closing(notes)}
+      <div class="row pad actions">
+        <button class="lib-btn" onclick={() => (app.ask = { action: 'note', ref: refOf(book) })}>Note</button>
+        <button class="lib-btn lib-btn-primary" onclick={() => (app.ask = { action: 'finish', ref: refOf(book) })}>Finished</button>
+        <button class="lib-btn lib-btn-quiet" onclick={() => (app.ask = { action: 'abandon', ref: refOf(book) })}>Stop</button>
+      </div>
+    {:else if book.shelf === 'to-read' && !notes.length}
+      <div class="row pad actions">
+        <button class="lib-btn lib-btn-primary" onclick={() => (app.ask = { action: 'start', ref: refOf(book) })}>Start reading</button>
+        <button class="lib-btn lib-btn-quiet" onclick={() => (app.ask = { action: 'pass', ref: refOf(book) })}>Not for me</button>
+      </div>
+    {/if}
+
+    {#if book.response}
+      <figure class="card quote">
+        <figcaption class="meta">You, on finishing it</figcaption>
+        <blockquote>{book.response}</blockquote>
+      </figure>
+    {/if}
+
+    {#if book.logline}
+      <section class="pad block"><h2 class="label">The book</h2><p class="body">{book.logline}</p></section>
+    {/if}
+    {#if book.matchReason}
+      <section class="pad block"><h2 class="label">Why it's on the list</h2><p class="body">{book.matchReason}</p></section>
+    {/if}
+    {#if book.recommendation}
+      <section class="pad block"><h2 class="label">If someone asks</h2><p class="body">{book.recommendation}</p></section>
+    {/if}
+    {#if book.shelf === 'reading' && book.lastLog}
+      <section class="pad block">
+        <h2 class="label">Talked about</h2>
+        <p class="body">{plural(book.logCount, 'time')}, last {shortDate(book.lastLog.date)}{#if book.lastLog.marker}: {book.lastLog.marker}{/if}</p>
+      </section>
+    {/if}
+
+    {#if book.tags.length}
+      <div class="row pad tags">{#each book.tags as tag, i (tag + i)}<span class="tag">{tag.replace(/-/g, ' ')}</span>{/each}</div>
+    {/if}
+
+    {#if book.similar.length}
+      <section class="pad block">
+        <h2 class="label">On the shelf near it</h2>
+        <ul class="list">
+          {#each book.similar as s (s.slug)}
+            {@const other = app.index?.book(s.slug)}
+            <li class="near">
+              <span class="mini-spine" style="--tone: var(--{tone(s.slug, other?.spineColor ?? '')})" aria-hidden="true"></span>
+              <div class="grow">
+                {#if other}<a class="label" href={href({ name: 'book', slug: other.slug })}>{other.title}</a>{:else}<p class="label">{s.slug.replace(/-/g, ' ')}</p>{/if}
+                {#if s.why}<p class="meta">{s.why}</p>{/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    <p class="pad meta path">{book.path}</p>
+  </article>
+{/if}
