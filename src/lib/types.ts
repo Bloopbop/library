@@ -1,12 +1,6 @@
 /** Where a book with a page in the vault sits. */
 export type Shelf = 'reading' | 'to-read' | 'read';
 
-export const SHELF_FOLDERS: Record<Shelf, string> = {
-  reading: 'wiki/currently-reading/',
-  'to-read': 'wiki/to-be-read/',
-  read: 'wiki/shelved/',
-};
-
 export interface LogEntry {
   date: string;
   marker: string;
