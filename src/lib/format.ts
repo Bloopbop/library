@@ -1,5 +1,5 @@
 import { today } from './notes';
-import type { Book, BookRef, Dismissal } from './types';
+import type { BookRef, Dismissal } from './types';
 import { unslug } from './slug';
 
 export function refOf(book: { title: string; author: string; slug?: string }): BookRef {
@@ -49,11 +49,6 @@ export function ago(iso: string, now = Date.now()): string {
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours} h ago`;
   return shortDate(new Date(t).toISOString().slice(0, 10));
-}
-
-export function ratingText(book: Book): string {
-  if (book.dnf) return 'Unfinished';
-  return book.rating == null ? '' : `${half(book.rating)} out of 10`;
 }
 
 const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
