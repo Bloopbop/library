@@ -10,7 +10,8 @@ every CI run.
 
 ## Waiting
 
-- **Retiring the Screening Room app.** Claude has filed the first notes sent
-  from Library (`Bloopbop/book_brain` pull request #4), and the vault's inbox
-  skill knows the `rate` note (pull request #3). Once the app shows nothing
-  waiting, uninstall the Screening Room app from the phone.
+Nothing. Screening Room was uninstalled from the phone on 2026-12-06, once
+Claude had filed the first notes sent from Library (`Bloopbop/book_brain`
+pull requests #3 and #4). Its repository and its site at
+`bloopbop.github.io/screening-room/` are still up; the site shares this
+app's address, so the storage rules in `CLAUDE.md` still apply while it does.
