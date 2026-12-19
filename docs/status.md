@@ -16,6 +16,10 @@ every CI run.
   Ready to start shelf, On hand tab and On hand chip show nothing. 0.3.0
   reads the field, retires the tab and the shelf, and adds an Author order
   to To read.
+- **Version 0.3.1, the next pull request, stacked on 0.3.0.** Blurbs leave
+  out the vault's source notes, such as "(from the publisher's blurb,
+  [[src-library-batch-2026-11]])", which showed as "src library batch 2026
+  11" on 116 books.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested
   edits for 0.3.0, to accept once it is live.
 

@@ -546,6 +546,8 @@ try:
         page.wait_for_selector("[data-testid=about]")
         about = page.locator("[data-testid=about]").inner_text()
         check("a book page gives the genre and says the book is on hand", about == "Experimental · on hand", about)
+        blurb = page.locator("section.block:has(h2:text-is('The book')) p.body").inner_text()
+        check("a blurb leaves out the vault's source note", blurb == "A poem in four cantos and a commentary that takes it over. Test text.", blurb)
         before = len(note_files())
         page.click("button:has-text('Not for me')")
         page.click("dialog button[type=submit]")
