@@ -151,6 +151,14 @@ describe('plain text from Markdown', () => {
     expect(plain('snake_case_words stay')).toBe('snake_case_words stay');
   });
 
+  it('leaves out notes that cite a source card, in italics or not', () => {
+    expect(plain("A town run by widows. *(from the publisher's blurb, [[src-catalog-2026]])*")).toBe('A town run by widows.');
+    expect(plain('A roman à clef. *(from its Wikipedia article, via [[src-catalog-2026]])*')).toBe('A roman à clef.');
+    expect(plain("Mills and manners ([[src-catalog-2026]], the publisher's blurb, paraphrased).")).toBe('Mills and manners.');
+    expect(plain('Six soliloquies ([[src-catalog-2026]])')).toBe('Six soliloquies');
+    expect(plain('After [[middlemarch-george-eliot]] (the same town)')).toBe('After [[middlemarch-george-eliot]] (the same town)');
+  });
+
   it('resolves wikilinks to an alias, a known title, or the slug in words', () => {
     const titles: Record<string, string> = { 'middlemarch-george-eliot': 'Middlemarch' };
     expect(resolveLinks('[[middlemarch-george-eliot]], [[x|An Alias]] and [[unknown-book#Section]]', (s) => titles[s])).toBe(

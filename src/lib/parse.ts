@@ -63,9 +63,17 @@ function discussionLog(body: string): LogEntry[] {
   return entries;
 }
 
-/** Markdown inline text made plain: links and emphasis. Wikilinks stay, for resolveLinks. */
+/**
+ * A source note: a parenthesis, in italics or not, that cites one of the vault's
+ * source cards, such as "*(from the publisher's blurb, [[src-catalog]])*". The
+ * vault keeps them for its own sourcing rules; on the phone they are clutter.
+ */
+const SOURCE_NOTE = /\s*([*_]?)\([^()]*\[\[src-[^\]]*\]\][^()]*\)\1/g;
+
+/** Markdown inline text made plain: links, emphasis and source notes. Other wikilinks stay, for resolveLinks. */
 export function plain(markdown: string): string {
   return markdown
+    .replace(SOURCE_NOTE, '')
     .replace(/(?<!\[)\[([^\][]+)\]\([^)]*\)/g, '$1')
     .replace(/(\*\*|__)(.+?)\1/g, '$2')
     .replace(/(^|[\s(])[*_](\S(?:.*?\S)?)[*_](?=$|[\s).,;:!?])/g, '$1$2')
