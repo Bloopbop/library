@@ -146,7 +146,7 @@
       case 'read':
         return `Read${s.book.dateRead ? ` ${shortDate(s.book.dateRead)}` : ''}${s.book.rating != null ? ` · ${half(s.book.rating)} out of 10` : ''}`;
       case 'to-read':
-        return `On your To read shelf${s.book.dateAdded ? ` since ${shortDate(s.book.dateAdded)}` : ''}${s.book.onHand ? ' · on hand' : ''}`;
+        return `On your To read shelf${s.book.dateAdded ? ` since ${shortDate(s.book.dateAdded)}` : ''}`;
       case 'dismissed':
         return `You passed on it${s.dismissal.date ? ` on ${shortDate(s.dismissal.date)}` : ''}${s.dismissal.reason && s.dismissal.reason !== '—' ? ` (${s.dismissal.reason.replace(/-/g, ' ')})` : ''}`;
       case 'feed':

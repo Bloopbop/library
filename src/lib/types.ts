@@ -23,8 +23,6 @@ export interface Book {
   coverUrl: string;
   spineColor: string;
   tags: string[];
-  /** To-be-read and reading pages: the reader has the book (`on_hand: true`). */
-  onHand: boolean;
   /** To-be-read and reading pages: a free-text genre, such as "Literary SF". */
   genre: string;
   logline: string;

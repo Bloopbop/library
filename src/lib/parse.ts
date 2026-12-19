@@ -23,7 +23,6 @@ export function parseBook(path: string, shelf: Shelf, source: string): Book {
     coverUrl: /^https:\/\//.test(text(data.cover_url)) ? text(data.cover_url) : '',
     spineColor: /^#[0-9a-f]{3,8}$/i.test(text(data.spine_color)) ? text(data.spine_color) : '',
     tags: list(data.tags),
-    onHand: flag(data.on_hand),
     genre: text(data.genre),
     logline: labelled(body, 'Logline'),
     recommendedBy: text(data.recommended_by),

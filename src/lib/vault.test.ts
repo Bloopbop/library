@@ -35,14 +35,11 @@ describe('reading the vault', () => {
     expect(vault.problems).toEqual([]);
   });
 
-  it('reads on hand and genre from the pages', () => {
-    expect(vault.books.filter((b) => b.onHand).map((b) => b.slug).sort()).toEqual([
-      'bleak-house-charles-dickens',
-      'north-and-south-elizabeth-gaskell',
-      'pale-fire-vladimir-nabokov',
-    ]);
-    expect(vault.books.find((b) => b.slug === 'pale-fire-vladimir-nabokov')).toMatchObject({ onHand: true, genre: 'Experimental', matchReason: '' });
-    expect(vault.books.find((b) => b.slug === 'the-waves-virginia-woolf')).toMatchObject({ onHand: false, genre: '' });
+  it('reads genre from the pages and leaves on_hand alone', () => {
+    const paleFire = vault.books.find((b) => b.slug === 'pale-fire-vladimir-nabokov');
+    expect(paleFire).toMatchObject({ genre: 'Experimental', matchReason: '' });
+    expect(paleFire).not.toHaveProperty('onHand');
+    expect(vault.books.find((b) => b.slug === 'the-waves-virginia-woolf')).toMatchObject({ genre: '' });
   });
 
   it('shows wikilinks as the linked book titles', () => {
@@ -58,7 +55,7 @@ describe('finding a book', () => {
     expect(kinds('Middlemarch', 'Eliot, George')).toEqual(['read']);
   });
 
-  it('once for a book on hand: having it is part of its page, not another place', () => {
+  it('once for a book on To read, even one marked on_hand', () => {
     expect(kinds('North and South', 'Elizabeth Gaskell')).toEqual(['to-read']);
     expect(kinds('Cranford', 'Elizabeth Gaskell')).toEqual([]);
   });

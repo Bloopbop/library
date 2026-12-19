@@ -2,10 +2,9 @@
 
 A phone app for **obsidian_books**, an Obsidian reading vault kept on GitHub
 (the `book_brain` repository) and looked after by Claude. It shows the vault as
-a bookcase: the books on the desk, the to-read shelf (which narrows to the
-books you have on hand), the read shelf as spines with your 1–10 ratings, the
-scout's picks and the ones you passed on. A barcode scanner adds books from
-the shop or the shelf.
+a bookcase: the books on the desk, the to-read shelf, the read shelf as spines
+with your 1–10 ratings, the scout's picks and the ones you passed on. A barcode
+scanner adds books from the shop or the shelf.
 
 The app has no recommender of its own and never edits the wiki. Every action
 (want, hold or pass on a pick; start, note, finish or stop a book; add a
