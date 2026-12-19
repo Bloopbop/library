@@ -7,7 +7,7 @@
   import { daysSince, plural, refOf, shortDate } from '../lib/format';
   import { href } from '../lib/router.svelte';
   import { app } from '../lib/state.svelte';
-  import { closing, freshFeed, ghosts, newestRead, newestToRead, pendingRating, readyNow, settled, syncLine, unrated } from '../lib/views';
+  import { closing, freshFeed, ghosts, newestRead, newestToRead, pendingRating, settled, syncLine, unrated } from '../lib/views';
 
   let { now }: { now: number } = $props();
 
@@ -23,7 +23,6 @@
   const read = $derived(newestRead());
   const wanted = $derived(ghosts(['add', 'watch'], ['to-read', 'reading', 'read']));
   const justRead = $derived(ghosts(['read'], ['read']));
-  const ready = $derived(readyNow().slice(0, 10));
   const queued = $derived(app.waiting.filter((w) => w.state === 'queued' || w.state === 'failed'));
   const status = $derived(syncLine(now));
   const toRate = $derived(unrated().filter((b) => !(app.prefs.notRemembered ?? []).includes(b.slug)).length);
@@ -129,23 +128,6 @@
     {/if}
   {/snippet}
 </Shelf>
-
-{#if ready.length}
-  <Shelf name="Ready to start" count={ready.length} tone="onhand" more={href({ name: 'shelf', tab: 'on-hand' })} moreLabel="On hand" testid="ready-shelf">
-    {#each ready as item, i (item.slug + i)}
-      {@const book = item.standing && 'book' in item.standing ? item.standing.book : null}
-      <BookCover
-        title={item.title}
-        author={item.author}
-        slug={item.slug}
-        spineColor={book?.spineColor ?? ''}
-        coverUrl={book?.coverUrl ?? ''}
-        href={book ? href({ name: 'book', slug: book.slug }) : href({ name: 'shelf', tab: 'on-hand' })}
-      />
-    {/each}
-    {#snippet after()}<p class="below meta">Claude's picks from the books you have on hand.</p>{/snippet}
-  </Shelf>
-{/if}
 
 {#if queued.length}
   <section class="pad">

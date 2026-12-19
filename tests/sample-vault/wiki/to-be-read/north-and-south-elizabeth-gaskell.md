@@ -6,6 +6,8 @@ type: to-be-read
 date_added: 2026-11-10
 recommended_by: human
 match_reason: "added from the app"
+on_hand: true
+genre: "Victorian"
 tags: [victorian, industry]
 cover_url: "https://covers.openlibrary.org/b/id/1000002-M.jpg"
 spine_color: "#D85A30"

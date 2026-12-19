@@ -10,8 +10,17 @@ every CI run.
 
 ## Waiting
 
-Nothing. Screening Room was uninstalled from the phone on 2026-12-06, once
-Claude had filed the first notes sent from Library (`Bloopbop/book_brain`
-pull requests #3 and #4). Its repository and its site at
-`bloopbop.github.io/screening-room/` are still up; the site shares this
-app's address, so the storage rules in `CLAUDE.md` still apply while it does.
+- **Version 0.3.0, for the owner to test on the phone and merge.** On
+  2026-12-19 the vault removed `wiki/library/library.md` and marked books on
+  hand with `on_hand: true` on their own pages. Until 0.3.0 is live, 0.2.0's
+  Ready to start shelf, On hand tab and On hand chip show nothing. 0.3.0
+  reads the field, retires the tab and the shelf, and adds an Author order
+  to To read.
+- **The user guide** (a Claude doc, "Library app user guide") has suggested
+  edits for 0.3.0, to accept once it is live.
+
+Screening Room was uninstalled from the phone on 2026-12-06, once Claude had
+filed the first notes sent from Library (`Bloopbop/book_brain` pull requests
+#3 and #4). Its repository and its site at
+`bloopbop.github.io/screening-room/` are still up; the site shares this app's
+address, so the storage rules in `CLAUDE.md` still apply while it does.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readPage } from './frontmatter';
-import { parseBook, parseDismissed, parseFeed, parseLibrary, plain, resolveLinks } from './parse';
+import { parseBook, parseDismissed, parseFeed, plain, resolveLinks } from './parse';
 import { bookSlug, compact, slugify, titleKey } from './slug';
 import { sampleVault } from './testing/fake-github';
 
@@ -80,6 +80,13 @@ describe('book pages', () => {
     expect(book.recommendedBy).toBe('human');
   });
 
+  it('reads on hand and genre, and an empty match reason', () => {
+    const book = parseBook('wiki/to-be-read/pale-fire-vladimir-nabokov.md', 'to-read', vault['wiki/to-be-read/pale-fire-vladimir-nabokov.md']);
+    expect(book).toMatchObject({ onHand: true, genre: 'Experimental', matchReason: '' });
+    const plainPage = parseBook('wiki/to-be-read/x.md', 'to-read', '---\ntitle: X\non_hand: false\n---\n');
+    expect(plainPage).toMatchObject({ onHand: false, genre: '' });
+  });
+
   it('ignores cover links that are not https and colours that are not colours', () => {
     const book = parseBook('wiki/shelved/x.md', 'read', '---\ntitle: X\ncover_url: "javascript:alert(1)"\nspine_color: red\n---\n');
     expect(book.coverUrl).toBe('');
@@ -133,31 +140,6 @@ describe('dismissed.csv', () => {
       { slug: 'a-b', date: '2026-01-01', reason: '—' },
       { slug: 'c-d', date: '2026-01-02', reason: 'x, y' },
     ]);
-  });
-});
-
-describe('the library page', () => {
-  const library = parseLibrary(vault['wiki/library/library.md']);
-
-  it('reads the Ready now picks, aliases included', () => {
-    expect(library.ready).toEqual([
-      { slug: 'the-waves-virginia-woolf', note: 'after Bleak House, something interior' },
-      { slug: 'cranford-elizabeth-gaskell', note: 'short and strange' },
-      { slug: 'pale-fire-vladimir-nabokov', note: 'short and strange' },
-    ]);
-  });
-
-  it('reads the catalog table and skips other sections', () => {
-    expect(library.catalog).toHaveLength(4);
-    expect(library.catalog[0]).toEqual({
-      title: 'North and South',
-      author: 'Elizabeth Gaskell',
-      genre: 'Victorian',
-      description: 'Mills and manners',
-      note: 'epub',
-      slug: 'north-and-south-elizabeth-gaskell',
-    });
-    expect(library.catalog[1].note).toBe('');
   });
 });
 

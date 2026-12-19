@@ -1,7 +1,7 @@
 import { tick } from 'svelte';
 
-export type ShelfTab = 'to-read' | 'read' | 'on-hand' | 'passed';
-export const SHELF_TABS: ShelfTab[] = ['to-read', 'read', 'on-hand', 'passed'];
+export type ShelfTab = 'to-read' | 'read' | 'passed';
+export const SHELF_TABS: ShelfTab[] = ['to-read', 'read', 'passed'];
 
 export type Route =
   | { name: 'home' }

@@ -23,6 +23,10 @@ export interface Book {
   coverUrl: string;
   spineColor: string;
   tags: string[];
+  /** To-be-read and reading pages: the reader has the book (`on_hand: true`). */
+  onHand: boolean;
+  /** To-be-read and reading pages: a free-text genre, such as "Literary SF". */
+  genre: string;
   logline: string;
   recommendedBy: string;
   matchReason: string;
@@ -60,27 +64,6 @@ export interface Dismissal {
   reason: string;
 }
 
-/** A book file on hand, from the catalog in wiki/library/library.md. */
-export interface CatalogRow {
-  title: string;
-  author: string;
-  genre: string;
-  description: string;
-  note: string;
-  slug: string;
-}
-
-/** A pick from the library page's "Ready now" section. */
-export interface ReadyItem {
-  slug: string;
-  note: string;
-}
-
-export interface Library {
-  ready: ReadyItem[];
-  catalog: CatalogRow[];
-}
-
 export const ACTIONS = ['watch', 'pass', 'hold', 'start', 'note', 'finish', 'abandon', 'add', 'read', 'rate'] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -113,7 +96,6 @@ export interface Vault {
   books: Book[];
   feed: FeedEntry[];
   dismissed: Dismissal[];
-  library: Library;
   inbox: InboxFile[];
   /** Files that couldn't be read, with the reason. */
   problems: string[];

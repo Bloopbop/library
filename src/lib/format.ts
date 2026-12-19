@@ -67,3 +67,8 @@ export function dismissalTitle(d: Dismissal): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** The first letter as a capital, for a line built from parts: "on hand" → "On hand". */
+export function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
