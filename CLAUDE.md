@@ -3,8 +3,8 @@
 A phone app for the reader's Obsidian reading vault, **obsidian_books**, kept
 on GitHub as the private `book_brain` repository and looked after by Claude.
 The app reads the vault from GitHub with a fine-grained token kept on the
-phone. It shows the shelves (desk, to read with a filter for books on hand,
-read with 1–10 ratings, passed), the scout's picks, and a barcode scanner. Each action becomes a short
+phone. It shows the shelves (desk, to read, read with 1–10 ratings, passed),
+the scout's picks, and a barcode scanner. Each action becomes a short
 note in the vault's `inbox/`, for Claude to file. The app has no recommender of
 its own and never edits the wiki.
 
@@ -55,10 +55,10 @@ S24, 360 × 780 CSS pixels). It replaces the Screening Room app
 - The app reads only `wiki/currently-reading/`, `wiki/to-be-read/`,
   `wiki/shelved/`, `feed/latest.md`, `dismissed.csv` and `inbox/`. It never
   fetches `raw/`.
-- A book is on hand when its page says `on_hand: true`. Only to-be-read and
-  currently-reading pages carry it; the vault drops it when a book is shelved.
-  `genre` is free text on the same pages. The vault had a library page
-  (`wiki/library/library.md`) until 2026-12-19; nothing reads it now.
+- `genre` is free text on to-be-read and currently-reading pages. The app
+  shows nothing about books on hand: it leaves `on_hand` alone. The vault had a
+  library page (`wiki/library/library.md`) until 2026-12-19; nothing reads it
+  now.
 - It writes only new files in `inbox/`. The device check also writes
   `.library-app-check` and removes it straight away.
 - `rate` notes set or change the rating of a book already in `shelved/`

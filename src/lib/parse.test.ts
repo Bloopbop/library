@@ -80,11 +80,12 @@ describe('book pages', () => {
     expect(book.recommendedBy).toBe('human');
   });
 
-  it('reads on hand and genre, and an empty match reason', () => {
+  it('reads genre and an empty match reason, and leaves on_hand alone', () => {
     const book = parseBook('wiki/to-be-read/pale-fire-vladimir-nabokov.md', 'to-read', vault['wiki/to-be-read/pale-fire-vladimir-nabokov.md']);
-    expect(book).toMatchObject({ onHand: true, genre: 'Experimental', matchReason: '' });
-    const plainPage = parseBook('wiki/to-be-read/x.md', 'to-read', '---\ntitle: X\non_hand: false\n---\n');
-    expect(plainPage).toMatchObject({ onHand: false, genre: '' });
+    expect(book).toMatchObject({ genre: 'Experimental', matchReason: '' });
+    expect(book).not.toHaveProperty('onHand');
+    const plainPage = parseBook('wiki/to-be-read/x.md', 'to-read', '---\ntitle: X\n---\n');
+    expect(plainPage).toMatchObject({ genre: '' });
   });
 
   it('ignores cover links that are not https and colours that are not colours', () => {

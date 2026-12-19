@@ -64,8 +64,7 @@ function linkTitles(vault: Vault) {
   }
 }
 
-/** Where a book stands in the vault. A book can stand in more than one place (passed, and offered again by the feed).
- * Whether the reader has the book is not a place: it is `onHand` on its page. */
+/** Where a book stands in the vault. A book can stand in more than one place (passed, and offered again by the feed). */
 export type Standing =
   | { kind: 'reading' | 'to-read' | 'read'; book: Book }
   | { kind: 'dismissed'; dismissal: Dismissal }

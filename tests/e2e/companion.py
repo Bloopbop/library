@@ -214,7 +214,7 @@ try:
         check("the nav badge counts picks to screen", page.locator("[data-testid=scout-badge]").inner_text() == "2")
         read_spines = page.locator("[data-testid=read-shelf] [data-testid=spine]")
         check("the read shelf stands as spines, the rating on top", read_spines.count() == 4 and read_spines.nth(0).get_attribute("aria-label") == "Middlemarch by George Eliot, rated 9", str(read_spines.nth(0).get_attribute("aria-label")))
-        check("the home screen has no Ready to start shelf: books on hand stand on To read", page.locator("[data-testid=ready-shelf]").count() == 0)
+        check("the home screen has no Ready to start shelf", page.locator("[data-testid=ready-shelf]").count() == 0)
         tones = page.evaluate("() => [...document.querySelectorAll('[data-testid=spine]')].map((s) => getComputedStyle(s).backgroundColor)")
         check("spines take their colour from the vault's genre, in palette tones", len(set(tones)) >= 2 and "rgba(0, 0, 0, 0)" not in tones, str(tones))
         page.screenshot(path=str(SHOTS / "1-home.png"), full_page=True)
@@ -289,27 +289,21 @@ try:
         check("ghost covers are marked as waiting", page.locator(".grid3 .lib-book.is-waiting").count() == 2)
         boxes = [page.locator(f".tabs a[href$='/{t}']").bounding_box() for t in ["to-read", "read", "passed"]]
         check("the three shelf tabs fit a 360-pixel screen, and On hand is no longer a tab", all(b and b["x"] >= 0 and b["x"] + b["width"] <= 360 and b["height"] >= 48 for b in boxes) and page.locator(".tabs a[href$='/on-hand']").count() == 0, str(boxes))
+        chip_names = page.locator(".chip-row .lib-chip").all_inner_texts()
         chips = [c.bounding_box() for c in page.locator(".chip-row .lib-chip").all()]
-        check("Newest, Author and On hand fit one row of a 360-pixel screen", len(chips) == 3 and all(b["x"] >= 0 and b["x"] + b["width"] <= 360 for b in chips) and len({round(b["y"]) for b in chips}) == 1, str(chips))
+        check("To read offers Newest and Author, with no On hand chip, in one row of a 360-pixel screen", chip_names == ["Newest", "Author"] and all(b["x"] >= 0 and b["x"] + b["width"] <= 360 for b in chips) and len({round(b["y"]) for b in chips}) == 1, str(chip_names))
         page.screenshot(path=str(SHOTS / "4-to-read.png"))
         page.click("button.lib-chip:text-is('Author')")
         labels = [c.get_attribute("aria-label") for c in page.locator(".grid3 [data-testid=cover]").all()]
         check("To read can be ordered by author, ghosts still first", labels[2:] == ["North and South by Elizabeth Gaskell", "The Waves by Virginia Woolf", "Pale Fire by Vladimir Nabokov"], str(labels))
-        on_hand = page.locator("button.lib-chip:has-text('On hand')")
-        check("the On hand chip counts the books on hand from their pages", on_hand.inner_text() == "On hand · 2", on_hand.inner_text())
-        on_hand.click()
-        labels = [c.get_attribute("aria-label") for c in page.locator(".grid3 [data-testid=cover]").all()]
-        check("On hand narrows To read to the books on hand, keeping the order", labels == ["North and South by Elizabeth Gaskell", "Pale Fire by Vladimir Nabokov"] and on_hand.get_attribute("aria-pressed") == "true", str(labels))
-        page.screenshot(path=str(SHOTS / "4b-to-read-on-hand.png"))
         page.click("[aria-label='Search the shelves']")
         page.fill("input[type=search]", "experimental")
         labels = [c.get_attribute("aria-label") for c in page.locator(".grid3 [data-testid=cover]").all()]
         check("To read can be searched by genre", labels == ["Pale Fire by Vladimir Nabokov"], str(labels))
         page.click("[aria-label='Close search']")
-        on_hand.click()
         page.click("button.lib-chip:text-is('Newest')")
         labels = [c.get_attribute("aria-label") for c in page.locator(".grid3 [data-testid=cover]").all()]
-        check("On hand and Author can be turned off again", labels[2:] == ["Pale Fire by Vladimir Nabokov", "North and South by Elizabeth Gaskell", "The Waves by Virginia Woolf"], str(labels))
+        check("Newest puts the shelf back in date order after Author", labels[2:] == ["Pale Fire by Vladimir Nabokov", "North and South by Elizabeth Gaskell", "The Waves by Virginia Woolf"], str(labels))
         page.click(".grid3 a[aria-label='The Waves by Virginia Woolf']")
         page.click("button:has-text('Start reading')")
         page.fill("dialog textarea", "Opening the first soliloquies.")
@@ -545,7 +539,7 @@ try:
         page.goto(URL + "#/book/pale-fire-vladimir-nabokov")
         page.wait_for_selector("[data-testid=about]")
         about = page.locator("[data-testid=about]").inner_text()
-        check("a book page gives the genre and says the book is on hand", about == "Experimental · on hand", about)
+        check("a book page gives the genre and nothing about being on hand", about == "Experimental", about)
         blurb = page.locator("section.block:has(h2:text-is('The book')) p.body").inner_text()
         check("a blurb leaves out the vault's source note", blurb == "A poem in four cantos and a commentary that takes it over. Test text.", blurb)
         before = len(note_files())

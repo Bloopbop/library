@@ -68,7 +68,7 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** The first letter as a capital, for a line built from parts: "on hand" → "On hand". */
+/** The first letter as a capital, for free text from a page: "experimental" → "Experimental". */
 export function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

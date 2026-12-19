@@ -42,20 +42,17 @@
   });
 
   // ---- To read: covers three to a shelf, newest first or by author, with books on their way as ghosts.
-  // On hand narrows the shelf to books the reader has (on_hand: true on the page), in either order.
   let toReadSort = $state<'newest' | 'author'>('newest');
-  let onHandOnly = $state(false);
   const toRead = $derived.by(() => {
-    const list = newestToRead().filter((b) => matches(b.title, b.author, b.genre) && (!onHandOnly || b.onHand));
+    const list = newestToRead().filter((b) => matches(b.title, b.author, b.genre));
     return toReadSort === 'author' ? [...list].sort((a, b) => a.author.localeCompare(b.author) || a.title.localeCompare(b.title)) : list;
   });
-  const wanted = $derived(onHandOnly ? [] : ghosts(['add', 'watch'], ['to-read', 'reading', 'read']).filter((w) => matches(w.note.title, w.note.author)));
+  const wanted = $derived(ghosts(['add', 'watch'], ['to-read', 'reading', 'read']).filter((w) => matches(w.note.title, w.note.author)));
   const toReadItems = $derived([
     ...wanted.map((w) => ({ key: w.key, waiting: true, title: w.note.title, author: w.note.author, slug: w.note.slug, book: null as Book | null })),
     ...toRead.map((b) => ({ key: b.slug, waiting: false, title: b.title, author: b.author, slug: b.slug, book: b as Book | null })),
   ]);
   const toReadRows = $derived(Array.from({ length: Math.ceil(toReadItems.length / 3) }, (_, i) => toReadItems.slice(i * 3, i * 3 + 3)));
-  const onHandCount = $derived(books.filter((b) => b.shelf === 'to-read' && b.onHand).length);
 
   // ---- Read: spines packed into shelves that fit the screen.
   type Sort = 'recent' | 'rating' | 'author';
@@ -158,10 +155,9 @@
 </div>
 
 {#if tab === 'to-read'}
-  <div class="row pad chip-row" role="group" aria-label="Order and filter">
+  <div class="row pad chip-row" role="group" aria-label="Order">
     <button class="lib-chip" aria-pressed={toReadSort === 'newest'} onclick={() => (toReadSort = 'newest')}>Newest</button>
     <button class="lib-chip" aria-pressed={toReadSort === 'author'} onclick={() => (toReadSort = 'author')}>Author</button>
-    <button class="lib-chip" aria-pressed={onHandOnly} onclick={() => (onHandOnly = !onHandOnly)}>On hand · {onHandCount}</button>
   </div>
   {#each toReadRows as row, i (i)}
     <div class="lib-shelf is-toread case">
@@ -183,7 +179,7 @@
       </div>
     </div>
   {:else}
-    <p class="empty">{q || onHandOnly ? 'Nothing on this shelf matches.' : 'Nothing to read yet. Scan a book or screen the scout\'s picks.'}</p>
+    <p class="empty">{q ? 'Nothing on this shelf matches.' : 'Nothing to read yet. Scan a book or screen the scout\'s picks.'}</p>
   {/each}
   {#if wanted.length}<p class="pad meta">Dashed covers join the shelf once Claude files them.</p>{/if}
 {:else if tab === 'read'}

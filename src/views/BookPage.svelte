@@ -33,7 +33,7 @@
 {:else}
   {@const notes = app.waitingFor(refOf(book))}
   {@const days = daysSince(book.dateStarted)}
-  {@const about = book.shelf === 'read' ? '' : capitalise([book.genre, book.onHand ? 'on hand' : ''].filter(Boolean).join(' · '))}
+  {@const about = book.shelf === 'read' ? '' : capitalise(book.genre)}
   <div class="topbar">
     <button class="ibtn back" onclick={() => router.back(home)} aria-label="Back"><Icon name="back" /></button>
     {#if obsidian}<a class="lib-btn lib-btn-quiet acc" href={obsidian}>Open in Obsidian <Icon name="external" size={18} /></a>{/if}
