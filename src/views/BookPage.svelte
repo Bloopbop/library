@@ -2,7 +2,7 @@
   import BookCover from '../components/BookCover.svelte';
   import Icon from '../components/Icon.svelte';
   import WaitingChips from '../components/WaitingChips.svelte';
-  import { daysSince, half, plural, refOf, shortDate } from '../lib/format';
+  import { capitalise, daysSince, half, plural, refOf, shortDate } from '../lib/format';
   import { href, router, type Route } from '../lib/router.svelte';
   import { app } from '../lib/state.svelte';
   import { tone } from '../lib/tones';
@@ -33,6 +33,7 @@
 {:else}
   {@const notes = app.waitingFor(refOf(book))}
   {@const days = daysSince(book.dateStarted)}
+  {@const about = book.shelf === 'read' ? '' : capitalise([book.genre, book.onHand ? 'on hand' : ''].filter(Boolean).join(' · '))}
   <div class="topbar">
     <button class="ibtn back" onclick={() => router.back(home)} aria-label="Back"><Icon name="back" /></button>
     {#if obsidian}<a class="lib-btn lib-btn-quiet acc" href={obsidian}>Open in Obsidian <Icon name="external" size={18} /></a>{/if}
@@ -71,6 +72,7 @@
     <div class="pad">
       <h1 class="t-l">{book.title}</h1>
       <p class="meta">{book.author}{#if book.year}{' '}· {book.year}{/if}{#if book.pages}{' '}· {book.pages} pages{/if}</p>
+      {#if about}<p class="meta" data-testid="about">{about}</p>{/if}
     </div>
 
     {#if notes.length}<div class="pad"><WaitingChips {notes} /></div>{/if}

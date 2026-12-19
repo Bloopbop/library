@@ -111,7 +111,7 @@ textarea {
 .lib-seg button[aria-pressed='true'] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(3 11 3 / 0.14); }
 .seg-wrap { padding: 0 var(--space-5) var(--space-2); }
 /* The shelf tabs: four equal columns, each count under its name, so long counts (152) still fit 360px. */
-.lib-seg.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: var(--radius-md); }
+.lib-seg.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--radius-md); }
 .lib-seg.tabs a { flex-direction: column; gap: 0; min-height: 52px; padding: 4px 2px; border-radius: 12px; line-height: 18px; }
 .lib-seg.tabs a span { font: 500 13px / 16px var(--font-sans); }
 .search-wrap { padding-bottom: var(--space-3); }

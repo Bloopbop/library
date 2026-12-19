@@ -6,6 +6,8 @@ pages: 1017
 type: currently-reading
 date_started: 2026-11-02
 promoted_from_to_be_read: true
+on_hand: true
+genre: "Victorian"
 tags: [victorian, law]
 cover_url: "https://covers.openlibrary.org/b/id/1000003-M.jpg"
 spine_color: "#D85A30"

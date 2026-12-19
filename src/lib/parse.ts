@@ -1,6 +1,6 @@
 import { flag, list, number, readPage, text } from './frontmatter';
 import { bookSlug } from './slug';
-import type { Book, CatalogRow, Dismissal, FeedEntry, Library, LogEntry, ReadyItem, Shelf } from './types';
+import type { Book, Dismissal, FeedEntry, LogEntry, Shelf } from './types';
 
 /** A book page from one of the three shelves. */
 export function parseBook(path: string, shelf: Shelf, source: string): Book {
@@ -23,6 +23,8 @@ export function parseBook(path: string, shelf: Shelf, source: string): Book {
     coverUrl: /^https:\/\//.test(text(data.cover_url)) ? text(data.cover_url) : '',
     spineColor: /^#[0-9a-f]{3,8}$/i.test(text(data.spine_color)) ? text(data.spine_color) : '',
     tags: list(data.tags),
+    onHand: flag(data.on_hand),
+    genre: text(data.genre),
     logline: labelled(body, 'Logline'),
     recommendedBy: text(data.recommended_by),
     matchReason: text(data.match_reason),
@@ -138,57 +140,6 @@ export function parseDismissed(source: string): Dismissal[] {
 
 function unquoteCsv(value: string): string {
   return value.startsWith('"') && value.endsWith('"') && value.length >= 2 ? value.slice(1, -1).replace(/""/g, '"') : value;
-}
-
-/** wiki/library/library.md: the "Ready now" picks and the catalog table. */
-export function parseLibrary(source: string): Library {
-  const sections = new Map<string, string>();
-  const normalized = source.replace(/\r\n?/g, '\n');
-  for (const part of normalized.split(/^## /m).slice(1)) {
-    const nl = part.indexOf('\n');
-    sections.set(part.slice(0, nl < 0 ? undefined : nl).trim().toLowerCase(), nl < 0 ? '' : part.slice(nl + 1));
-  }
-  return { ready: readyNow(sections.get('ready now') ?? ''), catalog: catalog(sections.get('catalog') ?? '') };
-}
-
-function readyNow(section: string): ReadyItem[] {
-  const items: ReadyItem[] = [];
-  for (const line of section.split('\n')) {
-    if (!/^\s*[-*]\s/.test(line)) continue;
-    const slugs = [...line.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)].map((m) => m[1].trim());
-    if (!slugs.length) continue;
-    const dash = line.search(/ [—–] /);
-    const note = dash >= 0 ? plain(line.slice(dash + 3)) : '';
-    for (const slug of slugs) items.push({ slug, note });
-  }
-  return items;
-}
-
-function catalog(section: string): CatalogRow[] {
-  const lines = section.split('\n').filter((l) => l.trim().startsWith('|'));
-  if (lines.length < 2) return [];
-  const cells = (line: string) =>
-    line
-      .trim()
-      .replace(/^\|/, '')
-      .replace(/\|$/, '')
-      .split(/(?<!\\)\|/)
-      .map((c) => c.replace(/\\\|/g, '|').trim());
-  const header = cells(lines[0]).map((h) => h.toLowerCase());
-  const at = (row: string[], name: string) => {
-    const i = header.indexOf(name);
-    return i >= 0 ? plain(row[i] ?? '') : '';
-  };
-  const rows: CatalogRow[] = [];
-  for (const line of lines.slice(1)) {
-    if (/^\|?[\s:|-]+$/.test(line.trim())) continue;
-    const row = cells(line);
-    const title = at(row, 'title');
-    if (!title) continue;
-    const author = at(row, 'author');
-    rows.push({ title, author, genre: at(row, 'genre'), description: at(row, 'description'), note: at(row, 'note'), slug: bookSlug(title, author) });
-  }
-  return rows;
 }
 
 const WIKILINK = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g;

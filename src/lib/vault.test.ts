@@ -16,6 +16,7 @@ describe('reading the vault', () => {
     expect(isVaultFile('wiki/shelved/a.md')).toBe(true);
     expect(isVaultFile('wiki/shelved/nested/a.md')).toBe(false);
     expect(isVaultFile('wiki/ideas/a.md')).toBe(false);
+    expect(isVaultFile('wiki/library/library.md')).toBe(false);
     expect(isVaultFile('inbox/a.md')).toBe(true);
     expect(vault.books.map((b) => `${b.shelf}:${b.slug}`).sort()).toEqual([
       'read:middlemarch-george-eliot',
@@ -24,14 +25,24 @@ describe('reading the vault', () => {
       'read:wide-sargasso-sea-jean-rhys',
       'reading:bleak-house-charles-dickens',
       'to-read:north-and-south-elizabeth-gaskell',
+      'to-read:pale-fire-vladimir-nabokov',
       'to-read:the-waves-virginia-woolf',
     ]);
     expect(vault.feed).toHaveLength(4);
     expect(vault.dismissed).toHaveLength(3);
-    expect(vault.library.catalog).toHaveLength(4);
     expect(vault.inbox).toHaveLength(1);
     expect(vault.inbox[0].note).toMatchObject({ action: 'note', progress: 'through chapter 35', body: "Krook's end is absurd and perfect." });
     expect(vault.problems).toEqual([]);
+  });
+
+  it('reads on hand and genre from the pages', () => {
+    expect(vault.books.filter((b) => b.onHand).map((b) => b.slug).sort()).toEqual([
+      'bleak-house-charles-dickens',
+      'north-and-south-elizabeth-gaskell',
+      'pale-fire-vladimir-nabokov',
+    ]);
+    expect(vault.books.find((b) => b.slug === 'pale-fire-vladimir-nabokov')).toMatchObject({ onHand: true, genre: 'Experimental', matchReason: '' });
+    expect(vault.books.find((b) => b.slug === 'the-waves-virginia-woolf')).toMatchObject({ onHand: false, genre: '' });
   });
 
   it('shows wikilinks as the linked book titles', () => {
@@ -47,9 +58,9 @@ describe('finding a book', () => {
     expect(kinds('Middlemarch', 'Eliot, George')).toEqual(['read']);
   });
 
-  it('in more than one place: on the list and on hand', () => {
-    expect(kinds('North and South', 'Elizabeth Gaskell')).toEqual(['to-read', 'on-hand']);
-    expect(kinds('Cranford', 'Elizabeth Gaskell')).toEqual(['on-hand']);
+  it('once for a book on hand: having it is part of its page, not another place', () => {
+    expect(kinds('North and South', 'Elizabeth Gaskell')).toEqual(['to-read']);
+    expect(kinds('Cranford', 'Elizabeth Gaskell')).toEqual([]);
   });
 
   it('passed books, even when the feed offers them again', () => {
@@ -68,12 +79,6 @@ describe('finding a book', () => {
     expect(kinds('Hunger', 'Roxane Gay')).toEqual([]);
     expect(kinds('Hunger', 'Knut Hamsun')).toEqual(['feed']);
     expect(kinds('Something New', 'Nobody')).toEqual([]);
-  });
-
-  it('resolves Ready now picks to pages or catalog rows', () => {
-    expect(index.resolve('the-waves-virginia-woolf')?.kind).toBe('to-read');
-    expect(index.resolve('pale-fire-vladimir-nabokov')?.kind).toBe('on-hand');
-    expect(index.resolve('no-such-book')).toBeUndefined();
   });
 
   it('names a passed book from wherever else the vault lists it', () => {

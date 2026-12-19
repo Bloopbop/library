@@ -3,19 +3,18 @@
   import BookCover from '../components/BookCover.svelte';
   import Icon from '../components/Icon.svelte';
   import Spine from '../components/Spine.svelte';
-  import WaitingChips from '../components/WaitingChips.svelte';
-  import { dismissalTitle, half, monthName, refOf, shortDate } from '../lib/format';
+  import { dismissalTitle, half, monthName, shortDate } from '../lib/format';
   import { nameForSlug } from '../lib/openlibrary';
   import { href, SHELF_TABS, type ShelfTab } from '../lib/router.svelte';
   import { compact } from '../lib/slug';
   import { app } from '../lib/state.svelte';
   import { spineSize } from '../lib/tones';
-  import type { Book, CatalogRow } from '../lib/types';
-  import { ghosts, newestRead, newestToRead, pendingRating, readyNow, STANDING_LABELS, unrated } from '../lib/views';
+  import type { Book } from '../lib/types';
+  import { ghosts, newestRead, newestToRead, pendingRating, unrated } from '../lib/views';
 
   let { tab }: { tab: ShelfTab } = $props();
 
-  const LABELS: Record<ShelfTab, string> = { 'to-read': 'To read', read: 'Read', 'on-hand': 'On hand', passed: 'Passed' };
+  const LABELS: Record<ShelfTab, string> = { 'to-read': 'To read', read: 'Read', passed: 'Passed' };
 
   let query = $state('');
   let searching = $state(false);
@@ -39,21 +38,24 @@
   const counts = $derived<Record<ShelfTab, number>>({
     'to-read': books.filter((b) => b.shelf === 'to-read').length,
     read: books.filter((b) => b.shelf === 'read').length,
-    'on-hand': app.vault?.library.catalog.length ?? 0,
     passed: dismissed.length,
   });
 
-  // ---- To read: covers three to a shelf, newest first, with books on their way as ghosts.
+  // ---- To read: covers three to a shelf, newest first or by author, with books on their way as ghosts.
+  // On hand narrows the shelf to books the reader has (on_hand: true on the page), in either order.
+  let toReadSort = $state<'newest' | 'author'>('newest');
   let onHandOnly = $state(false);
-  const onHand = (b: Book) => app.index?.find(refOf(b)).some((s) => s.kind === 'on-hand') ?? false;
-  const toRead = $derived(newestToRead().filter((b) => matches(b.title, b.author) && (!onHandOnly || onHand(b))));
+  const toRead = $derived.by(() => {
+    const list = newestToRead().filter((b) => matches(b.title, b.author, b.genre) && (!onHandOnly || b.onHand));
+    return toReadSort === 'author' ? [...list].sort((a, b) => a.author.localeCompare(b.author) || a.title.localeCompare(b.title)) : list;
+  });
   const wanted = $derived(onHandOnly ? [] : ghosts(['add', 'watch'], ['to-read', 'reading', 'read']).filter((w) => matches(w.note.title, w.note.author)));
   const toReadItems = $derived([
     ...wanted.map((w) => ({ key: w.key, waiting: true, title: w.note.title, author: w.note.author, slug: w.note.slug, book: null as Book | null })),
     ...toRead.map((b) => ({ key: b.slug, waiting: false, title: b.title, author: b.author, slug: b.slug, book: b as Book | null })),
   ]);
   const toReadRows = $derived(Array.from({ length: Math.ceil(toReadItems.length / 3) }, (_, i) => toReadItems.slice(i * 3, i * 3 + 3)));
-  const readyCount = $derived(newestToRead().filter(onHand).length);
+  const onHandCount = $derived(books.filter((b) => b.shelf === 'to-read' && b.onHand).length);
 
   // ---- Read: spines packed into shelves that fit the screen.
   type Sort = 'recent' | 'rating' | 'author';
@@ -91,13 +93,6 @@
     return rows;
   });
   const pulledBook = $derived(books.find((b) => b.slug === pulled));
-
-  // ---- On hand.
-  const ready = $derived(readyNow());
-  const catalog = $derived((app.vault?.library.catalog ?? []).filter((r) => matches(r.title, r.author, r.genre)));
-  function standingOf(row: CatalogRow) {
-    return app.index?.find(row).find((s) => s.kind !== 'on-hand' && s.kind !== 'feed');
-  }
 
   // ---- Passed: the vault keeps only slugs, so older titles come from Open Library, once.
   let looked = $state<Record<string, { title: string; author: string } | null>>({});
@@ -163,9 +158,10 @@
 </div>
 
 {#if tab === 'to-read'}
-  <div class="row pad chip-row">
-    <button class="lib-chip" aria-pressed={!onHandOnly} onclick={() => (onHandOnly = false)}><Icon name="sort" size={20} />Newest first</button>
-    <button class="lib-chip" aria-pressed={onHandOnly} onclick={() => (onHandOnly = true)}>On hand · {readyCount}</button>
+  <div class="row pad chip-row" role="group" aria-label="Order and filter">
+    <button class="lib-chip" aria-pressed={toReadSort === 'newest'} onclick={() => (toReadSort = 'newest')}>Newest</button>
+    <button class="lib-chip" aria-pressed={toReadSort === 'author'} onclick={() => (toReadSort = 'author')}>Author</button>
+    <button class="lib-chip" aria-pressed={onHandOnly} onclick={() => (onHandOnly = !onHandOnly)}>On hand · {onHandCount}</button>
   </div>
   {#each toReadRows as row, i (i)}
     <div class="lib-shelf is-toread case">
@@ -187,7 +183,7 @@
       </div>
     </div>
   {:else}
-    <p class="empty">{q ? 'Nothing on this shelf matches.' : 'Nothing to read yet. Scan a book or screen the scout\'s picks.'}</p>
+    <p class="empty">{q || onHandOnly ? 'Nothing on this shelf matches.' : 'Nothing to read yet. Scan a book or screen the scout\'s picks.'}</p>
   {/each}
   {#if wanted.length}<p class="pad meta">Dashed covers join the shelf once Claude files them.</p>{/if}
 {:else if tab === 'read'}
@@ -241,52 +237,6 @@
       <p class="empty">{q ? 'Nothing on this shelf matches.' : 'No books read yet.'}</p>
     {/each}
   </div>
-{:else if tab === 'on-hand'}
-  {#if ready.length && !q}
-    <section class="pad">
-      <h2 class="label">Ready now</h2>
-      <p class="meta">Claude's picks from the books you have on hand.</p>
-      <ul class="list">
-        {#each ready as item, i (item.slug + i)}
-          {@const book = item.standing && 'book' in item.standing ? item.standing.book : null}
-          <li data-testid="on-hand">
-            <div class="grow">
-              {#if book}<a class="label" href={href({ name: 'book', slug: book.slug })}>{item.title}</a>{:else}<p class="label">{item.title}</p>{/if}
-              <p class="meta">{item.author}{#if item.note}{' '}· {item.note}{/if}</p>
-            </div>
-            {#if book && book.shelf === 'to-read' && !app.waitingFor(refOf(book)).length}
-              <button class="lib-btn small-btn" onclick={() => (app.ask = { action: 'start', ref: refOf(book) })}>Start</button>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
-  <section class="pad">
-    <h2 class="label">All on hand</h2>
-    <ul class="list">
-      {#each catalog as row, i (row.slug + i)}
-        {@const standing = standingOf(row)}
-        {@const notes = app.waitingFor(row)}
-        <li data-testid="on-hand">
-          <div class="grow">
-            <p class="label">{row.title}</p>
-            <p class="meta">{row.author}{#if row.genre}{' '}· {row.genre}{/if}</p>
-            {#if standing}<p class="meta strong">{STANDING_LABELS[standing.kind]}</p>{/if}
-            <WaitingChips {notes} />
-          </div>
-          {#if !standing && !notes.length}
-            <div class="row tight">
-              <button class="lib-btn small-btn" onclick={() => (app.ask = { action: 'add', ref: { title: row.title, author: row.author, slug: row.slug } })}>Want</button>
-              <button class="lib-btn small-btn" onclick={() => (app.ask = { action: 'start', ref: { title: row.title, author: row.author, slug: row.slug } })}>Start</button>
-            </div>
-          {/if}
-        </li>
-      {:else}
-        <li class="meta">{q ? 'Nothing on hand matches.' : 'The vault lists no books on hand.'}</li>
-      {/each}
-    </ul>
-  </section>
 {:else}
   <p class="pad meta">Books you passed on. Claude never suggests them again; to reconsider one, tell Claude in the vault.</p>
   <div class="pad">

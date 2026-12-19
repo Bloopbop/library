@@ -3,8 +3,8 @@
 A phone app for the reader's Obsidian reading vault, **obsidian_books**, kept
 on GitHub as the private `book_brain` repository and looked after by Claude.
 The app reads the vault from GitHub with a fine-grained token kept on the
-phone. It shows the shelves (desk, to read, read with 1–10 ratings, on hand,
-passed), the scout's picks, and a barcode scanner. Each action becomes a short
+phone. It shows the shelves (desk, to read with a filter for books on hand,
+read with 1–10 ratings, passed), the scout's picks, and a barcode scanner. Each action becomes a short
 note in the vault's `inbox/`, for Claude to file. The app has no recommender of
 its own and never edits the wiki.
 
@@ -53,8 +53,12 @@ S24, 360 × 780 CSS pixels). It replaces the Screening Room app
   Feed headings may end in a marker such as ` *(contrarian)*`, which
   `parseFeed` keeps out of the author, as `feed.sh` does.
 - The app reads only `wiki/currently-reading/`, `wiki/to-be-read/`,
-  `wiki/shelved/`, `wiki/library/library.md`, `feed/latest.md`,
-  `dismissed.csv` and `inbox/`. It never fetches `raw/`.
+  `wiki/shelved/`, `feed/latest.md`, `dismissed.csv` and `inbox/`. It never
+  fetches `raw/`.
+- A book is on hand when its page says `on_hand: true`. Only to-be-read and
+  currently-reading pages carry it; the vault drops it when a book is shelved.
+  `genre` is free text on the same pages. The vault had a library page
+  (`wiki/library/library.md`) until 2026-12-19; nothing reads it now.
 - It writes only new files in `inbox/`. The device check also writes
   `.library-app-check` and removes it straight away.
 - `rate` notes set or change the rating of a book already in `shelved/`
@@ -100,9 +104,9 @@ python3 tests/e2e/companion.py /tmp/shots    # browser test: see tests/e2e/READM
 - `src/lib/store.ts`: IndexedDB (settings, preferences, cached files, outbox,
   cover and title lookups).
 - `src/lib/vault.ts`: builds the vault from its files and finds a book across
-  shelves, the feed, the dismissed list and the books on hand.
-- `src/lib/parse.ts`, `frontmatter.ts`: book pages, the feed, `dismissed.csv`,
-  the library page. `src/lib/notes.ts`: the note format.
+  shelves, the feed and the dismissed list.
+- `src/lib/parse.ts`, `frontmatter.ts`: book pages, the feed and
+  `dismissed.csv`. `src/lib/notes.ts`: the note format.
 - `src/lib/openlibrary.ts`, `scanner.ts`, `isbn.ts`: lookups and barcodes.
 - `src/lib/tones.ts`: spine tones and sizes from `spine_color`, pages and slug.
 - `src/lib/check.ts`: the device check. `src/lib/state.svelte.ts`: app state.

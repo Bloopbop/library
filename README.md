@@ -2,9 +2,10 @@
 
 A phone app for **obsidian_books**, an Obsidian reading vault kept on GitHub
 (the `book_brain` repository) and looked after by Claude. It shows the vault as
-a bookcase: the books on the desk, the to-read shelf, the read shelf as spines
-with your 1–10 ratings, the scout's picks, the books on hand and the ones you
-passed on. A barcode scanner adds books from the shop or the shelf.
+a bookcase: the books on the desk, the to-read shelf (which narrows to the
+books you have on hand), the read shelf as spines with your 1–10 ratings, the
+scout's picks and the ones you passed on. A barcode scanner adds books from
+the shop or the shelf.
 
 The app has no recommender of its own and never edits the wiki. Every action
 (want, hold or pass on a pick; start, note, finish or stop a book; add a
@@ -44,8 +45,8 @@ nothing to run: GitHub Pages hosts it and GitHub holds the vault.
 - Lookups send an ISBN, a typed title, or a passed book's slug to Open
   Library. Covers load from Open Library's cover service.
 - The app reads only the files it shows (`wiki/currently-reading/`,
-  `wiki/to-be-read/`, `wiki/shelved/`, `wiki/library/library.md`,
-  `feed/latest.md`, `dismissed.csv`, `inbox/`). It never fetches `raw/`.
+  `wiki/to-be-read/`, `wiki/shelved/`, `feed/latest.md`, `dismissed.csv`,
+  `inbox/`). It never fetches `raw/`.
 - Several GitHub Pages projects under one account share one web address, so
   the browser treats them as one site. *Forget this vault* in Settings deletes
   only this app's data.

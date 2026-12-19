@@ -136,7 +136,6 @@
     const isbn = picked?.isbn || undefined;
     if (s && 'book' in s) return { ...refOf(s.book), isbn };
     if (s?.kind === 'feed') return { title: s.entry.title, author: s.entry.author, slug: s.entry.slug, isbn };
-    if (s?.kind === 'on-hand') return { title: s.row.title, author: s.row.author, slug: s.row.slug, isbn };
     return { ...ref!, slug: '' };
   }
 
@@ -147,13 +146,11 @@
       case 'read':
         return `Read${s.book.dateRead ? ` ${shortDate(s.book.dateRead)}` : ''}${s.book.rating != null ? ` · ${half(s.book.rating)} out of 10` : ''}`;
       case 'to-read':
-        return `On your To read shelf${s.book.dateAdded ? ` since ${shortDate(s.book.dateAdded)}` : ''}`;
+        return `On your To read shelf${s.book.dateAdded ? ` since ${shortDate(s.book.dateAdded)}` : ''}${s.book.onHand ? ' · on hand' : ''}`;
       case 'dismissed':
         return `You passed on it${s.dismissal.date ? ` on ${shortDate(s.dismissal.date)}` : ''}${s.dismissal.reason && s.dismissal.reason !== '—' ? ` (${s.dismissal.reason.replace(/-/g, ' ')})` : ''}`;
       case 'feed':
         return 'One of the scout\'s picks, waiting to be screened';
-      case 'on-hand':
-        return 'On hand: the file is in your library';
     }
   }
 
@@ -217,8 +214,7 @@
   {@const toRead = find('to-read')}
   {@const dismissed = find('dismissed')}
   {@const feed = find('feed')}
-  {@const onHand = find('on-hand')}
-  {@const notes = app.waitingFor(target(reading ?? toRead ?? feed ?? onHand))}
+  {@const notes = app.waitingFor(target(reading ?? toRead ?? feed))}
   <article class="lib-sheet found" data-testid="found">
     <div class="sheet-head">
       <BookCover title={picked.title} author={picked.author} coverUrl={picked.coverUrl} width={72} />
@@ -248,12 +244,12 @@
           <button class="lib-btn lib-btn-primary" onclick={() => app.act('watch', target(feed))}>Want to read</button>
           <button class="lib-btn" onclick={() => (app.ask = { action: 'pass', ref: target(feed) })}>Not for me</button>
         {:else}
-          <button class="lib-btn lib-btn-primary wide" onclick={() => (app.ask = { action: 'add', ref: target(onHand) })}>Want to read</button>
+          <button class="lib-btn lib-btn-primary wide" onclick={() => (app.ask = { action: 'add', ref: target(undefined) })}>Want to read</button>
           <div class="two">
-            <button class="lib-btn lib-btn-secondary" onclick={() => (app.ask = { action: 'read', ref: target(onHand) })}>Read it before</button>
-            <button class="lib-btn" onclick={() => (app.ask = { action: 'pass', ref: target(onHand) })}>Not for me</button>
+            <button class="lib-btn lib-btn-secondary" onclick={() => (app.ask = { action: 'read', ref: target(undefined) })}>Read it before</button>
+            <button class="lib-btn" onclick={() => (app.ask = { action: 'pass', ref: target(undefined) })}>Not for me</button>
           </div>
-          <button class="lib-btn lib-btn-quiet wide" onclick={() => (app.ask = { action: 'start', ref: target(onHand) })}>Start reading it now</button>
+          <button class="lib-btn lib-btn-quiet wide" onclick={() => (app.ask = { action: 'start', ref: target(undefined) })}>Start reading it now</button>
         {/if}
       </div>
     {/if}

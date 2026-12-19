@@ -200,7 +200,7 @@ try:
         page.click("button:has-text('Save')")
         page.wait_for_function("() => document.body.innerText.includes('4 books read')")
         summary = page.locator("[data-testid=vault-summary]").inner_text()
-        check("the vault syncs with a good token", "4 books read" in summary and "2 to read" in summary and "1 on the desk" in summary, summary)
+        check("the vault syncs with a good token", "4 books read" in summary and "3 to read" in summary and "1 on the desk" in summary, summary)
         blob_paths = [c for c in calls if c[1].startswith("/git/blobs/")]
         check("only vault files are fetched, never raw/", len(blob_paths) == len([p for p in repo if not p.startswith("raw/") and p != "README.md"]))
 
@@ -214,8 +214,7 @@ try:
         check("the nav badge counts picks to screen", page.locator("[data-testid=scout-badge]").inner_text() == "2")
         read_spines = page.locator("[data-testid=read-shelf] [data-testid=spine]")
         check("the read shelf stands as spines, the rating on top", read_spines.count() == 4 and read_spines.nth(0).get_attribute("aria-label") == "Middlemarch by George Eliot, rated 9", str(read_spines.nth(0).get_attribute("aria-label")))
-        ready = [c.get_attribute("aria-label") for c in page.locator("[data-testid=ready-shelf] [data-testid=cover]").all()]
-        check("Ready to start shows Claude's picks from the books on hand", ready == ["The Waves by Virginia Woolf", "Cranford by Elizabeth Gaskell", "Pale Fire by Vladimir Nabokov"], str(ready))
+        check("the home screen has no Ready to start shelf: books on hand stand on To read", page.locator("[data-testid=ready-shelf]").count() == 0)
         tones = page.evaluate("() => [...document.querySelectorAll('[data-testid=spine]')].map((s) => getComputedStyle(s).backgroundColor)")
         check("spines take their colour from the vault's genre, in palette tones", len(set(tones)) >= 2 and "rgba(0, 0, 0, 0)" not in tones, str(tones))
         page.screenshot(path=str(SHOTS / "1-home.png"), full_page=True)
@@ -286,11 +285,31 @@ try:
         covers = page.locator(".grid3 [data-testid=cover]")
         labels = [c.get_attribute("aria-label") for c in covers.all()]
         check("To read shows wanted books as ghosts first, then the shelf newest first",
-              sorted(labels[:2]) == ["Hunger by Knut Hamsun", "The Age of Innocence by Edith Wharton"] and labels[2:] == ["North and South by Elizabeth Gaskell", "The Waves by Virginia Woolf"], str(labels))
+              sorted(labels[:2]) == ["Hunger by Knut Hamsun", "The Age of Innocence by Edith Wharton"] and labels[2:] == ["Pale Fire by Vladimir Nabokov", "North and South by Elizabeth Gaskell", "The Waves by Virginia Woolf"], str(labels))
         check("ghost covers are marked as waiting", page.locator(".grid3 .lib-book.is-waiting").count() == 2)
-        boxes = [page.locator(f".tabs a[href$='/{t}']").bounding_box() for t in ["to-read", "read", "on-hand", "passed"]]
-        check("all four shelf tabs fit a 360-pixel screen", all(b and b["x"] >= 0 and b["x"] + b["width"] <= 360 and b["height"] >= 48 for b in boxes), str(boxes))
+        boxes = [page.locator(f".tabs a[href$='/{t}']").bounding_box() for t in ["to-read", "read", "passed"]]
+        check("the three shelf tabs fit a 360-pixel screen, and On hand is no longer a tab", all(b and b["x"] >= 0 and b["x"] + b["width"] <= 360 and b["height"] >= 48 for b in boxes) and page.locator(".tabs a[href$='/on-hand']").count() == 0, str(boxes))
+        chips = [c.bounding_box() for c in page.locator(".chip-row .lib-chip").all()]
+        check("Newest, Author and On hand fit one row of a 360-pixel screen", len(chips) == 3 and all(b["x"] >= 0 and b["x"] + b["width"] <= 360 for b in chips) and len({round(b["y"]) for b in chips}) == 1, str(chips))
         page.screenshot(path=str(SHOTS / "4-to-read.png"))
+        page.click("button.lib-chip:text-is('Author')")
+        labels = [c.get_attribute("aria-label") for c in page.locator(".grid3 [data-testid=cover]").all()]
+        check("To read can be ordered by author, ghosts still first", labels[2:] == ["North and South by Elizabeth Gaskell", "The Waves by Virginia Woolf", "Pale Fire by Vladimir Nabokov"], str(labels))
+        on_hand = page.locator("button.lib-chip:has-text('On hand')")
+        check("the On hand chip counts the books on hand from their pages", on_hand.inner_text() == "On hand · 2", on_hand.inner_text())
+        on_hand.click()
+        labels = [c.get_attribute("aria-label") for c in page.locator(".grid3 [data-testid=cover]").all()]
+        check("On hand narrows To read to the books on hand, keeping the order", labels == ["North and South by Elizabeth Gaskell", "Pale Fire by Vladimir Nabokov"] and on_hand.get_attribute("aria-pressed") == "true", str(labels))
+        page.screenshot(path=str(SHOTS / "4b-to-read-on-hand.png"))
+        page.click("[aria-label='Search the shelves']")
+        page.fill("input[type=search]", "experimental")
+        labels = [c.get_attribute("aria-label") for c in page.locator(".grid3 [data-testid=cover]").all()]
+        check("To read can be searched by genre", labels == ["Pale Fire by Vladimir Nabokov"], str(labels))
+        page.click("[aria-label='Close search']")
+        on_hand.click()
+        page.click("button.lib-chip:text-is('Newest')")
+        labels = [c.get_attribute("aria-label") for c in page.locator(".grid3 [data-testid=cover]").all()]
+        check("On hand and Author can be turned off again", labels[2:] == ["Pale Fire by Vladimir Nabokov", "North and South by Elizabeth Gaskell", "The Waves by Virginia Woolf"], str(labels))
         page.click(".grid3 a[aria-label='The Waves by Virginia Woolf']")
         page.click("button:has-text('Start reading')")
         page.fill("dialog textarea", "Opening the first soliloquies.")
@@ -322,9 +341,8 @@ try:
         page.fill("input[type=search]", "atwood")
         check("Read can be searched", page.locator("[data-testid=spine]").count() == 1)
         page.goto(URL + "#/shelf/on-hand")
-        page.wait_for_selector("[data-testid=on-hand]")
-        north = page.locator("[data-testid=on-hand]").filter(has_text="North and South")
-        check("an on-hand book already on the list says so", "On your list" in north.inner_text())
+        page.wait_for_selector(".tabs a[aria-current=page]")
+        check("an old link to the On hand shelf opens To read", page.locator(".tabs a[href$='/to-read'][aria-current=page]").count() == 1)
         page.click(".tabs a[href$='/passed']")
         page.wait_for_selector("[data-testid=passed]")
         page.wait_for_function("() => document.body.innerText.includes('F. Scott Fitzgerald') && document.body.innerText.includes('James Joyce')", timeout=10000)
@@ -524,33 +542,36 @@ try:
 
         # --- Working without GitHub ------------------------------------------------
         state["offline_github"] = True
-        page.goto(URL + "#/shelf/on-hand")
-        page.wait_for_selector("[data-testid=on-hand]")
+        page.goto(URL + "#/book/pale-fire-vladimir-nabokov")
+        page.wait_for_selector("[data-testid=about]")
+        about = page.locator("[data-testid=about]").inner_text()
+        check("a book page gives the genre and says the book is on hand", about == "Experimental · on hand", about)
         before = len(note_files())
-        page.locator("[data-testid=on-hand]").filter(has_text="Cranford").locator("button:has-text('Want')").last.click()
+        page.click("button:has-text('Not for me')")
         page.click("dialog button[type=submit]")
         page.wait_for_timeout(800)
         check("with GitHub out of reach, a note waits on the phone", len(note_files()) == before)
         page.reload()
-        page.wait_for_selector("[data-testid=on-hand] >> text=Cranford")
+        page.wait_for_selector("h1:has-text('Pale Fire')")
         check("with GitHub out of reach, the vault opens from the phone's cache", page.locator("text=not sent yet").count() > 0)
         check("an unreachable GitHub isn't shown as an error", page.locator("[role=alert]").count() == 0)
         state["offline_github"] = False
         page.click("[data-nav=home]")
         page.click("[data-testid=sync]")
         page.wait_for_function("() => !document.body.innerText.includes('not sent yet')", timeout=15000)
-        check("once GitHub answers, the note goes out", wait_note(page, "add", "cranford-elizabeth-gaskell") is not None)
+        check("once GitHub answers, the note goes out", wait_note(page, "pass", "pale-fire-vladimir-nabokov") is not None)
 
         ctx.set_offline(True)
         page.wait_for_function("() => document.body.innerText.includes('Offline')")
         page.click("[data-nav=shelf]")
-        page.click(".tabs a[href$='/on-hand']")
-        page.locator("[data-testid=on-hand]").filter(has_text="Pale Fire").locator("button:has-text('Want')").last.click()
+        page.click(".tabs a[href$='/to-read']")
+        page.click(".grid3 a[aria-label='North and South by Elizabeth Gaskell']")
+        page.click("button:has-text('Start reading')")
         page.fill("dialog textarea", "Saw it on the shelf.")
         page.click("dialog button[type=submit]")
         page.wait_for_function("() => document.body.innerText.includes('not sent yet')")
         ctx.set_offline(False)
-        check("back online, waiting notes go out by themselves", wait_note(page, "add", "pale-fire") is not None)
+        check("back online, waiting notes go out by themselves", wait_note(page, "start", "north-and-south") is not None)
 
         # --- Settings: appearance, device check and forgetting -----------------------
         page.click("[data-nav=settings]")

@@ -17,7 +17,7 @@
   }: {
     name: string;
     count?: number | null;
-    tone: 'reading' | 'scout' | 'toread' | 'read' | 'onhand' | 'passed';
+    tone: 'reading' | 'scout' | 'toread' | 'read' | 'passed';
     more?: string;
     moreLabel?: string;
     spines?: boolean;
