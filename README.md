@@ -28,8 +28,8 @@ nothing to run: GitHub Pages hosts it and GitHub holds the vault.
    `https://<owner>.github.io/library/`.
 3. **A token for the vault.** On GitHub: Settings → Developer settings →
    Fine-grained tokens → Generate new token. Repository access: *only* the
-   vault repository. Permissions: Contents → *Read and write*. The token
-   already made for the Screening Room app works here too.
+   vault repository. Permissions: Contents → *Read and write*. A token you
+   already have with that access works too.
 4. **On the phone.** Open the app's address in Chrome, then *Add to home
    screen*. Enter the vault as `owner/name`, paste the token, and give the
    vault's name in Obsidian (`obsidian_books`) for the Open in Obsidian links.
@@ -80,9 +80,8 @@ Esther's chapters carried it.
 
 `action` is one of `watch`, `pass`, `hold`, `start`, `note`, `finish`,
 `abandon`, `add`, `read` or `rate`. The format is the one the vault's
-`screening-room-inbox` skill reads. `rate` (a rating for a book already on
-the Read shelf, new or changed) is Library's addition; the others are
-unchanged from the Screening Room app.
+`screening-room-inbox` skill reads. `rate` is a rating for a book already on
+the Read shelf, new or changed.
 
 ## Development
 

@@ -10,8 +10,7 @@ its own and never edits the wiki.
 
 It is a Svelte 5 and TypeScript web app, built with Vite and installed from
 GitHub Pages (`/library/`). It's used in Chrome on an Android phone (a Galaxy
-S24, 360 × 780 CSS pixels). It replaces the Screening Room app
-(`Bloopbop/screening-room`), whose data code it carries over.
+S24, 360 × 780 CSS pixels).
 
 ## How we work
 
@@ -77,10 +76,10 @@ S24, 360 × 780 CSS pixels). It replaces the Screening Room app
 - Open Library: at most one request a second, because browsers can't identify
   themselves. Its data is CC0; credit it where details are shown.
 - The app shares the `bloopbop.github.io` address with the household media
-  tracker and the Screening Room app, so the browser treats them as one site.
-  Keep storage names unique to this app (the `library-app` IndexedDB
-  database), never clear site-wide storage, and keep the service worker scoped
-  to this app's path.
+  tracker (`Bloopbop/household-media-tracker-recommender`), so the browser
+  treats both as one site. Keep storage names unique to this app (the
+  `library-app` IndexedDB database), never clear site-wide storage, and keep
+  the service worker scoped to this app's path.
 - Keep personal names, email addresses and phone numbers out of code, tests and
   commits.
 
