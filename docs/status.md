@@ -17,9 +17,3 @@ every CI run.
   results stop saying "on hand". The owner doesn't need it.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested
   edits for 0.3.2, to accept once it is live.
-
-Screening Room was uninstalled from the phone on 2026-12-06, once Claude had
-filed the first notes sent from Library (`Bloopbop/book_brain` pull requests
-#3 and #4). Its repository and its site at
-`bloopbop.github.io/screening-room/` are still up; the site shares this app's
-address, so the storage rules in `CLAUDE.md` still apply while it does.
