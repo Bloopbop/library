@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-28, version 0.6.0 is ready to review and version 0.5.1 is live at
+As of 2026-12-28, version 0.6.0 is live at
 `https://bloopbop.github.io/library/`. It opens EPUBs from the vault's `raw/`,
 reads them aloud as Peter Yearsley or another narrator, keeps the place, saves
 passages to the vault and copies them for Claude. The installed app on the phone
@@ -10,7 +10,7 @@ Repowise indexes the repository for Claude, checks each pull request with its
 PR bot (free checks, no AI review), and takes a test coverage report from
 every CI run.
 
-Version 0.6.0 makes reading and listening work on the owner's iPad, in Safari.
+Version 0.6.0 brought reading and listening to the owner's iPad, in Safari.
 
 ## Waiting
 
@@ -18,7 +18,7 @@ Version 0.6.0 makes reading and listening work on the owner's iPad, in Safari.
   (confirmed on 0.5.0), but the copied result came without its details, which 0.5.1
   should fix. After the next listening, the owner pastes Settings, Listening, *Copy for
   Claude* to Claude.
-- **A try on the iPad**, once 0.6.0 is live. It was tested in Safari's engine on a
+- **A try on the iPad.** 0.6.0 was tested in Safari's engine on a
   computer only. To find out: whether it reads on when the iPad is locked, how fast it makes
   speech (*Copy for Claude* says), whether choosing words by holding feels right, and
   whether the installed app turns sideways.
