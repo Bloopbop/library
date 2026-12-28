@@ -12,6 +12,10 @@ HOSTILE_BODY = """<img src="missing.png" alt="" onerror="parent.__ran = 'onerror
 <iframe src="https://BEACON/frame"></iframe>
 <svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" onload="parent.__ran = 'svg onload'"></svg>"""
 
+# Printed page numbers and hidden words, which the narrator leaves out, and a sentence it doesn't cut at "St.".
+UNREAD = """<p>He met<span epub:type="pagebreak" title="12">12</span> St. Ives,
+at the\u00a0door. <span hidden="hidden">Hidden words.</span>“Is it late?” he asked.</p>"""
+
 def page(title, body, head=""):
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>{title}</title>
@@ -23,7 +27,7 @@ def words(name, count):
 def sample(locked=False, beacon="evil.example"):
     chapters = {
         "one.xhtml": page("One", '<h1>The First Lamp</h1><p id="start">A marked sentence for the test<a id="ref" href="notes.xhtml#n1"><sup>1</sup></a>.</p>' + words("one", 24)),
-        "two.xhtml": page("Two", "<h1>The Second Lamp</h1><p><img src='dot.png' alt=''/></p>" + words("two", 24) + HOSTILE_BODY.replace("BEACON", beacon), HOSTILE_HEAD.replace("BEACON", beacon)),
+        "two.xhtml": page("Two", "<h1>The Second Lamp</h1><p><img src='dot.png' alt=''/></p>" + UNREAD + words("two", 24) + HOSTILE_BODY.replace("BEACON", beacon), HOSTILE_HEAD.replace("BEACON", beacon)),
         "notes.xhtml": page("Notes", '<h1>Notes</h1><p id="n1">1. A note kept at the back of the book. <a href="javascript:parent.__ran=1">A bad link</a></p>'),
     }
     manifest = "".join(f'<item id="i{i}" href="{name}" media-type="application/xhtml+xml"/>' for i, name in enumerate(chapters))

@@ -80,11 +80,11 @@ def fake_github(repo, calls, state):
     return github
 
 class serve:
-    """Builds the app as GitHub Pages serves it, and serves it until stop()."""
-    def __init__(self, dist, port):
+    """Builds the app as GitHub Pages serves it, unless `dist` holds it already, and serves it until stop()."""
+    def __init__(self, dist, port, build=True):
         env = {**os.environ, "BASE_PATH": "/library/"}
         quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-        subprocess.run(["npx", "vite", "build", "--outDir", dist, "--emptyOutDir"], cwd=APP, env=env, check=True, **quiet)
+        if build: subprocess.run(["npx", "vite", "build", "--outDir", dist, "--emptyOutDir"], cwd=APP, env=env, check=True, **quiet)
         self.process = subprocess.Popen(["npx", "vite", "preview", "--outDir", dist, "--port", str(port), "--strictPort"], cwd=APP, env=env,
                                         start_new_session=True, **quiet)
         for _ in range(100):

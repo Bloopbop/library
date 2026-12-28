@@ -2,9 +2,17 @@
   import Icon from '../components/Icon.svelte';
   import { deviceCheck, type CheckResult } from '../lib/check';
   import { ago, megabytes, plural } from '../lib/format';
+  import { onMount } from 'svelte';
   import { parseRepo } from '../lib/github';
+  import { percent } from '../lib/passages';
   import { app, message } from '../lib/state.svelte';
   import { epubs, type Prefs } from '../lib/store';
+  import NarratorChoice from '../components/NarratorChoice.svelte';
+  import { isKept, removeFiles } from '../narrator/files';
+  import { describe, forClaude, lastListened } from '../narrator/last';
+  import { Listening } from '../narrator/listening.svelte';
+  import { sampleScript } from '../narrator/script';
+  import { CREDIT, MODEL, MODEL_BYTES, voiceOf } from '../narrator/voices';
 
   const settings = $derived(app.settings);
 
@@ -27,6 +35,54 @@
   async function removeKept() {
     for (const { sha } of await epubs.all()) await epubs.delete(sha);
     await countKept();
+  }
+
+  // --- The narrator
+  const voice = $derived(voiceOf(app.prefs.narrator));
+  const speed = $derived(app.prefs.speed ?? 1);
+  let narratorKept = $state(false);
+  let sample = $state.raw<Listening>();
+  let last = $state.raw(lastListened());
+  const checkNarrator = async () => (narratorKept = await isKept(Object.values(MODEL)));
+  void checkNarrator();
+  onMount(() => () => sample?.close());
+
+  function hear() {
+    // H. G. Wells, The War of the Worlds, 1898.
+    const { first, script } = sampleScript([
+      'The night was warm, and I was thirsty.',
+      'Looking through the telescope, one saw a circle of deep blue and the little round planet swimming in the field.',
+      'It seemed such a little thing, so bright and small and still.',
+    ]);
+    sample = new Listening({ script, voice: voice.id, speed, title: voice.name, author: 'Library', sample: true, onend: () => ((sample = undefined), void checkNarrator()) });
+    void sample.start(first);
+  }
+  function stopSample() {
+    sample?.close();
+    sample = undefined;
+    void checkNarrator();
+  }
+  async function chooseNarrator(narrator: string) {
+    await app.setPrefs({ narrator });
+    sample?.setVoice(narrator);
+  }
+  async function chooseSpeed(next: number) {
+    await app.setPrefs({ speed: next });
+    sample?.setSpeed(next);
+  }
+  async function removeNarrator() {
+    stopSample();
+    await removeFiles();
+    await checkNarrator();
+  }
+  async function copyLast() {
+    if (!last) return;
+    try {
+      await navigator.clipboard.writeText(forClaude(last));
+      app.say('Copied. Paste it into a chat with Claude.');
+    } catch {
+      app.say("The phone didn't allow copying. Try again.");
+    }
   }
 
   const unsent = $derived(app.outbox.filter((i) => i.state !== 'sent'));
@@ -89,6 +145,7 @@
     await app.forget();
     confirmForget = false;
     checks = [];
+    last = null;
     edit();
   }
 </script>
@@ -174,10 +231,28 @@
     {/if}
   </section>
 
-  <section class="card block-card">
-    <h2 class="label">A voice to read to you</h2>
-    <p class="meta">Hear the free voices on this phone, to choose who reads in Library.</p>
-    <a class="lib-btn" href="{import.meta.env.BASE_URL}voices/">Open the voice test</a>
+  <section class="card block-card" data-testid="narrator-card">
+    <h2 class="label">Listening</h2>
+    <p class="meta">
+      Reads your EPUBs aloud, with the screen off too. While you listen, you can choose another narrator or speed for that book.
+      {narratorKept ? `On this phone, ${megabytes(MODEL_BYTES)}.` : `The first time, it downloads ${megabytes(MODEL_BYTES)}, so use Wi-Fi.`}
+    </p>
+    <NarratorChoice voice={voice.id} {speed} onvoice={chooseNarrator} onspeed={chooseSpeed} />
+    {#if sample && !sample.failed}
+      <button class="lib-btn" onclick={stopSample}>Stop</button>
+      {#if sample.doing === 'getting' && sample.got < 1}<progress value={sample.got} aria-label="Getting the narrator"></progress>{/if}
+    {:else}
+      <button class="lib-btn" onclick={hear}>Hear {voice.name}</button>
+    {/if}
+    <p class="meta" role="status">
+      {#if sample?.failed}{sample.failed}{:else if sample}{sample.doing === 'reading' ? 'Reading a few lines.' : sample.doing === 'making' ? 'Making the first words…' : sample.got > 0 && sample.got < 1 ? `Getting the narrator, ${percent(sample.got)}` : 'Getting ready…'}{/if}
+    </p>
+    {#if last}
+      <h3 class="label">Last time you listened</h3>
+      <div class="meta" data-testid="last-listened">{#each describe(last) as line (line)}<p>{line}</p>{:else}<p>It stopped before the first words.</p>{/each}</div>
+      <button class="lib-btn" onclick={copyLast}><Icon name="copy" /> Copy for Claude</button>
+    {/if}
+    {#if narratorKept && !sample}<button class="lib-btn lib-btn-quiet" onclick={removeNarrator}>Remove the download</button>{/if}
   </section>
 
   <section class="card block-card">
@@ -201,7 +276,7 @@
 
   <section class="card block-card">
     <h2 class="label">About</h2>
-    <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. The voice test also downloads voices from Hugging Face. Open Library's data is free to reuse (CC0).</p>
+    <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. The narrator is downloaded from Hugging Face. {CREDIT} Open Library's data is free to reuse (CC0).</p>
     {#if confirmForget}
       <p class="notice">This deletes the token, the cached vault, any unsent notes, and the books, places and passages kept on this phone. The vault itself isn't touched.</p>
       <div class="row">

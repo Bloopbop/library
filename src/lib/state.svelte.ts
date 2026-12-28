@@ -3,6 +3,7 @@ import { localIso } from './notes';
 import * as store from './store';
 import type { OutboxItem, Settings } from './store';
 import { epubFor } from './epubs';
+import { forgetListened } from '../narrator/last';
 import { fetchEpub, flush, loadCached, queue, sync, takeBack as withdraw } from './sync';
 import type { Action, AppNote, Book, BookRef, EpubFile, Vault } from './types';
 import { noteMatches, VaultIndex } from './vault';
@@ -38,6 +39,8 @@ class AppState {
   online = $state(typeof navigator === 'undefined' ? true : navigator.onLine);
   toast = $state.raw<{ text: string; undo?: () => void } | null>(null);
   ask = $state.raw<Ask | null>(null);
+  /** Listen was tapped on a book page: the reader starts the narrator once the book is open. */
+  listenNext = false;
   private toastTimer = 0;
   private lastSync = 0;
 
@@ -226,6 +229,7 @@ class AppState {
     this.error = '';
     this.prefs = { theme: 'auto' };
     applyTheme('auto');
+    forgetListened();
   }
 
   say(text: string, undo?: () => void) {

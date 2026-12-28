@@ -6,6 +6,7 @@
   import { onMount, untrack } from 'svelte';
   import ContentsSheet from '../components/ContentsSheet.svelte';
   import Icon from '../components/Icon.svelte';
+  import ListenSheet from '../components/ListenSheet.svelte';
   import PassageSheet from '../components/PassageSheet.svelte';
   import { bookStyles } from '../lib/book-styles';
   import { openEpub } from '../lib/epub';
@@ -14,6 +15,10 @@
   import { router } from '../lib/router.svelte';
   import { app, message } from '../lib/state.svelte';
   import { reading } from '../lib/store';
+  import { isKept } from '../narrator/files';
+  import { cannotListen, Listening } from '../narrator/listening.svelte';
+  import { BookScript, pointIn, type Line } from '../narrator/script';
+  import { MODEL, voiceOf } from '../narrator/voices';
 
   let { slug }: { slug: string } = $props();
 
@@ -26,15 +31,27 @@
   let status = $state('Opening…');
   let failed = $state('');
   let place = $state.raw<Place>({ cfi: '', chapter: '', fraction: 0 });
-  /** Where the reader has got to. Not a look at an endnote. */
+  /** Where the reader, or the voice, has got to. Not a look at an endnote. */
   let mark = untrack(() => place);
   let chapter = $state.raw<TocItem | null>();
   let passages = $state.raw<Passage[]>([]);
   /** Words selected on the page now. */
   let picked = $state.raw<Passage | null>(null);
-  let sheet = $state.raw<{ name: 'contents' } | { name: 'passage'; passage: Passage; saved: boolean } | null>(null);
+  let sheet = $state.raw<{ name: 'contents' } | { name: 'passage'; passage: Passage; saved: boolean } | { name: 'listen'; start: boolean } | null>(null);
   /** The page left by following a link, such as a note's number, and how many pages have been turned since. */
   let left = $state.raw<{ cfi: string; turns: number } | null>(null);
+
+  /** The narrator, while it's reading. */
+  let listening = $state.raw<Listening>();
+  /** Who reads this book and how fast, if chosen for it. */
+  let choice = $state.raw<{ narrator?: string; speed?: number }>({});
+  const voice = $derived(voiceOf(choice.narrator ?? app.prefs.narrator));
+  const speed = $derived(choice.speed ?? app.prefs.speed ?? 1);
+  /** Whether the pages turn with the voice. Turning one away from it stops that, until the voice gets there. */
+  let following = $state(true);
+  /** The line being read, and its words on the page shown. */
+  let spoken: { line: Line; doc: Document; range: Range } | null = null;
+  let steering = false;
 
   onMount(() => {
     let closed = false;
@@ -51,6 +68,7 @@
   });
 
   function close() {
+    stopListening();
     const { book: opened } = view ?? {};
     try {
       view?.close();
@@ -73,6 +91,8 @@
       const saved = await reading.get(slug);
       if (closed()) return opened.destroy();
       passages = saved?.passages ?? [];
+      choice = { narrator: saved?.narrator, speed: saved?.speed };
+      if (saved) mark = { cfi: saved.cfi, chapter: saved.chapter, fraction: saved.fraction };
       const next = document.createElement('foliate-view') as View;
       next.addEventListener('relocate', (e) => moved((e as CustomEvent<Location>).detail));
       next.addEventListener('load', (e) => watch((e as CustomEvent<{ doc: Document; index: number }>).detail));
@@ -82,7 +102,10 @@
         const passage = passages.find((p) => p.cfi === (e as CustomEvent<{ value: string }>).detail.value);
         if (passage) sheet = { name: 'passage', passage, saved: true };
       });
-      next.addEventListener('link', () => (left ??= { cfi: place.cfi, turns: 0 }));
+      next.addEventListener('link', () => {
+        left ??= { cfi: place.cfi, turns: 0 };
+        following = false;
+      });
       next.addEventListener('external-link', (e) => {
         // Opened here, not by foliate-js, so a book can't hand over a javascript: address.
         e.preventDefault();
@@ -92,6 +115,9 @@
       host?.append(next);
       view = next;
       await next.open(opened);
+      next.renderer.addEventListener('relocate', (e) => {
+        if ((e as CustomEvent<{ reason: string }>).detail.reason === 'snap') following = false; // A swipe.
+      });
       next.renderer.setAttribute('margin', '12px');
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) next.renderer.setAttribute('animated', '');
       restyle();
@@ -100,6 +126,7 @@
       if (!next.lastLocation) await next.goToFraction(saved?.fraction ?? 0);
       if (!next.lastLocation) throw new Error("The book's pages couldn't be shown.");
       status = '';
+      if (app.listenNext) void listen();
     } catch (error) {
       if (closed()) return;
       close();
@@ -115,16 +142,107 @@
     untrack(restyle);
   });
 
-  function moved({ cfi, fraction, tocItem }: Location) {
+  function moved({ cfi, fraction, tocItem, range }: Location) {
     chapter = tocItem;
     place = { cfi, fraction, chapter: tocItem?.label?.trim() ?? '' };
-    if (left) return;
-    mark = place;
+    if (left || listening) return;
+    // The very words the voice stopped at, if they're on this page, rather than its first.
+    if (!isWithin(mark.cfi, range)) mark = place;
     void keep();
   }
 
+  function isWithin(cfi: string, page?: Range): boolean {
+    const shown = view?.renderer.getContents()[0];
+    if (!cfi || !page || !shown) return false;
+    try {
+      const { index, anchor } = view!.resolveCFI(cfi);
+      if (index !== shown.index) return false;
+      const { startContainer, startOffset } = anchor(shown.doc);
+      return page.comparePoint(startContainer, startOffset) === 0;
+    } catch {
+      return false; // From a file that has since been replaced.
+    }
+  }
+
   function keep() {
-    return reading.put({ slug, ...mark, passages });
+    return reading.put({ slug, ...mark, passages, ...choice });
+  }
+
+  // --- The narrator --------------------------------------------------------------
+
+  /** Reads aloud from here, or first offers the download. */
+  async function listen(downloading = false) {
+    app.listenNext = false;
+    if (!view || !book || listening) return;
+    const why = cannotListen();
+    if (why) return app.say(why);
+    if (!downloading && !(await isKept(Object.values(MODEL)))) return void (sheet = { name: 'listen', start: true });
+    const script = new BookScript(view.book);
+    const { index, anchor } = view.resolveCFI((left ? place : mark).cfi);
+    const first = await script.from(index, anchor);
+    if (!first) return app.say("There's nothing to read aloud from here on.");
+    left = null;
+    following = true;
+    listening = new Listening({ script, voice: voice.id, speed, title: book.title, author: book.author, onmove: follow, onend: () => (stopListening(), app.say('The narrator has reached the end of the book.')) });
+    void listening.start(first);
+  }
+  $effect(() => {
+    if (!listening?.failed) return;
+    app.say(listening.failed);
+    untrack(stopListening);
+  });
+
+  function stopListening() {
+    listening?.close();
+    listening = undefined;
+    view?.renderer?.getContents()[0]?.overlayer?.remove('voice');
+    spoken = null;
+  }
+
+  function choose(change: { narrator?: string; speed?: number }) {
+    choice = { ...choice, ...change };
+    if (change.narrator) listening?.setVoice(change.narrator);
+    if (change.speed) listening?.setSpeed(change.speed);
+    void keep();
+  }
+
+  /** Marks the line being read, keeps it as the place, and turns the page with the voice. */
+  function follow(line: Line, fraction: number) {
+    if (!view) return;
+    const { section, range, part } = line;
+    if (line !== spoken?.line) {
+      const [from, to] = view.getSectionFractions().slice(section, section + 2);
+      mark = { cfi: view.getCFI(section, range), chapter: view.getProgressOf(section, range).tocItem?.label?.trim() ?? '', fraction: from + (to - from) * part };
+      void keep();
+    }
+    if (document.hidden || steering) return; // Caught up with when the screen is back on.
+    const words = (doc: Document) => view!.resolveCFI(mark.cfi).anchor(doc);
+    const shown = view.renderer.getContents()[0];
+    if (shown?.index !== section) {
+      if (following) void steer(view.renderer.goTo({ index: section, anchor: (doc) => pointIn(words(doc), fraction) }));
+      return;
+    }
+    if (spoken?.line !== line || spoken.doc !== shown.doc) {
+      spoken = { line, doc: shown.doc, range: words(shown.doc) };
+      shown.overlayer?.add('voice', spoken.range, Overlayer.underline, { color: 'var(--ink-accent)' });
+    }
+    const point = pointIn(spoken.range, fraction);
+    if (isShown(point)) following = true;
+    else if (following) void steer(view.renderer.scrollToAnchor(point));
+  }
+
+  async function steer(turning: Promise<unknown>) {
+    steering = true;
+    await turning.catch(() => {});
+    steering = false;
+  }
+
+  function isShown(words: Range): boolean {
+    const rect = [...words.getClientRects()].find((r) => r.width > 0);
+    const frame = words.startContainer.ownerDocument?.defaultView?.frameElement?.getBoundingClientRect();
+    if (!rect || !frame) return true; // Nothing to turn to.
+    const x = frame.left + rect.left;
+    return x >= 0 && x < window.innerWidth;
   }
 
   /** Listens for taps and selected words on a page of the book. */
@@ -167,12 +285,14 @@
   }
 
   function turn(way: 'Left' | 'Right') {
+    following = false;
     if (left) left = left.turns >= 2 ? null : { ...left, turns: left.turns + 1 };
     void view?.[`go${way}`]();
   }
 
   function go(target: string) {
     left = null;
+    following = false;
     void view?.goTo(target);
   }
 
@@ -215,6 +335,7 @@
   <header class="reader-top">
     <button class="ibtn" onclick={() => router.back({ name: 'book', slug })} aria-label="Close the book"><Icon name="back" /></button>
     <h1 class="label clip">{book?.title ?? 'Book'}</h1>
+    <button class="ibtn" onclick={() => listen()} disabled={!!status || !!failed || !!listening || view?.isFixedLayout} aria-label="Listen"><Icon name="listen" /></button>
     <button class="ibtn" onclick={() => (sheet = { name: 'contents' })} disabled={!!status} aria-label="Contents and text size"><Icon name="contents" /></button>
   </header>
 
@@ -234,6 +355,22 @@
       {@const passage = picked}
       <button class="lib-btn lib-btn-primary" onclick={() => (sheet = { name: 'passage', passage, saved: false })}>Save passage</button>
       <button class="lib-btn" onclick={() => copy(passage)}><Icon name="copy" /> Copy for Claude</button>
+    {:else if listening}
+      <button class="ibtn again" onclick={listening.back} disabled={listening.doing !== 'reading'} aria-label="Back 15 seconds"><Icon name="again" size={30} /><span aria-hidden="true">15</span></button>
+      <button class="ibtn play" onclick={listening.toggle} aria-label={listening.paused ? 'Play' : 'Pause'}><Icon name={listening.paused ? 'play' : 'pause'} /></button>
+      {#if following || listening.doing !== 'reading'}
+        <button class="who" onclick={() => (sheet = { name: 'listen', start: false })} aria-label="Change the narrator or speed">
+          <span class="label clip">{voice.name}{speed === 1 ? '' : `, ${speed}×`}</span>
+          <span class="meta clip" role="status" data-testid="narrator">
+            {#if listening.doing === 'getting'}{listening.got > 0 && listening.got < 1 ? `Getting the narrator, ${percent(listening.got)}` : 'Getting ready…'}
+            {:else if listening.doing === 'making'}Making the first words…
+            {:else}{whereIn(place)}{/if}
+          </span>
+        </button>
+      {:else}
+        <button class="lib-btn" onclick={() => (following = true)}>Back to the voice</button>
+      {/if}
+      <button class="ibtn" onclick={stopListening} aria-label="Stop listening"><Icon name="close" /></button>
     {:else if !status && !failed}
       <button class="ibtn" onclick={() => turn('Left')} aria-label="Previous page"><Icon name="prev" /></button>
       {#if left}
@@ -248,6 +385,8 @@
 
 {#if sheet?.name === 'contents' && view}
   <ContentsSheet toc={view.book.toc ?? []} current={chapter} {passages} ongo={go} onclose={() => (sheet = null)} />
+{:else if sheet?.name === 'listen'}
+  <ListenSheet voice={voice.id} {speed} onvoice={(narrator) => choose({ narrator })} onspeed={(speed) => choose({ speed })} onstart={sheet.start ? () => listen(true) : undefined} onclose={() => (sheet = null)} />
 {:else if sheet?.name === 'passage'}
   {@const { passage, saved } = sheet}
   <PassageSheet {passage} {saved} onsave={(thought) => save(passage, thought)} oncopy={() => copy(passage)} onremove={() => remove(passage)} onclose={() => (sheet = null)} />

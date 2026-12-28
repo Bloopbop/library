@@ -5,7 +5,8 @@ A phone app for **obsidian_books**, an Obsidian reading vault kept on GitHub
 a bookcase: the books on the desk, the to-read shelf, the read shelf as spines
 with your 1–10 ratings, the scout's picks and the ones you passed on. A barcode
 scanner adds books from the shop or the shelf. Books whose EPUB is in the vault's
-`raw/` folder open in the app, where you can save passages.
+`raw/` folder open in the app, where you can save passages or have the book read
+aloud.
 
 The app has no recommender of its own and never edits the wiki. Every action
 (want, hold or pass on a pick; start, note, finish or stop a book; add a
@@ -37,6 +38,20 @@ slug. If it can't tell, choose the file on the book page. GitHub takes files up 
 Places, highlights and copies stay on the phone. Books are shown with
 [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT licence).
 
+## Listening to a book
+
+*Listen*, on the book page or in the open book, reads it aloud from your place, with
+the screen off too. The first time, it downloads the narrator (125.5 MB); after that it
+works offline. The line being read is underlined and the pages turn with it.
+
+Tap the narrator's name to change the narrator or speed for that book. Settings,
+Listening, has the ones for every book, and lets you hear each. `docs/narrator.md`
+says how to add a narrator.
+
+The voice is [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) by Kyutai (CC BY
+4.0), converted by KevinAHM, with voices from LibriVox readers (CC0). It is made on the
+phone: nothing of the book is sent anywhere.
+
 ## Setting it up
 
 1. **Public repository.** GitHub Pages is free only for public repositories.
@@ -67,9 +82,8 @@ Places, highlights and copies stay on the phone. Books are shown with
   `inbox/`) and the names of the EPUBs in `raw/`. It fetches an EPUB only when
   you open that book, and nothing else in `raw/`.
 - Nothing inside a book can run or reach the internet from the app.
-- The voice test (Settings, *Open the voice test*) downloads the voice you play
-  from Hugging Face. The voices' code runs apart from the app's data and
-  can't connect to any other site.
+- The narrator is downloaded from Hugging Face, the first time you listen. Its code
+  runs apart from the app's data and can't connect to any other site.
 - Several GitHub Pages projects under one account share one web address, so
   the browser treats them as one site. *Forget this vault* in Settings deletes
   only this app's data.
@@ -119,5 +133,5 @@ npm run coverage                             # the same, writing coverage/lcov.i
 BASE_PATH=/library/ npm run build            # production build in dist/
 python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/README.md
 python3 tests/e2e/reader.py /tmp/shots       # the reader's; they can all run at once
-python3 tests/e2e/voices.py /tmp/shots       # the voice test page's
+python3 tests/e2e/listening.py /tmp/shots    # the narrator's
 ```
