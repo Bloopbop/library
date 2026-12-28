@@ -14,7 +14,8 @@ Version 0.6.0 brought reading and listening to the owner's iPad, in Safari.
 
 Version 0.7.0, on the branch `claude/adoring-einstein-ud1xfb`, opens PDFs too: as words
 that can be marked and read aloud, or as their printed pages. It also mends the reading
-screen, which a long chapter name made wider than the phone. No pull request yet.
+screen, which a long chapter name made wider than the phone. Its pull
+request waits for the owner to merge it.
 
 ## Waiting
 
