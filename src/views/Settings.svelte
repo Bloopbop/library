@@ -175,6 +175,12 @@
   </section>
 
   <section class="card block-card">
+    <h2 class="label">A voice to read to you</h2>
+    <p class="meta">Hear the free voices on this phone, to choose who reads in Library.</p>
+    <a class="lib-btn" href="{import.meta.env.BASE_URL}voices/">Open the voice test</a>
+  </section>
+
+  <section class="card block-card">
     <h2 class="label">Notes for Claude</h2>
     {#if unsent.length}<p class="body">{plural(unsent.length, 'note')} on this phone, not sent yet.</p>{:else}<p class="meta">Everything has been sent.</p>{/if}
     <p class="meta">{plural(app.waiting.length, 'note')} waiting for Claude in all. Each disappears once Claude has filed it.</p>
@@ -195,7 +201,7 @@
 
   <section class="card block-card">
     <h2 class="label">About</h2>
-    <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. Open Library's data is free to reuse (CC0).</p>
+    <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. The voice test also downloads voices from Hugging Face. Open Library's data is free to reuse (CC0).</p>
     {#if confirmForget}
       <p class="notice">This deletes the token, the cached vault, any unsent notes, and the books, places and passages kept on this phone. The vault itself isn't touched.</p>
       <div class="row">

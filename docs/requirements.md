@@ -134,6 +134,7 @@ over 100 MB, so audiobooks don't go in the vault.
    Claude. *Built in 0.4.0.*
 2. **Listening at once:** test Pocket TTS, Supertonic, Kokoro and the phone's own
    voices on the phone, including with the screen off, then build on the best.
+   *The test is built in 0.4.1: `voice-test.md`.*
 3. **Playing audiobook files**, and saving the last 30 seconds.
 4. **Loans:** links, Libby import, photos and sharing.
 
