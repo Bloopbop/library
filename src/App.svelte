@@ -2,11 +2,13 @@
   import { onMount, tick } from 'svelte';
   import ActionSheet from './components/ActionSheet.svelte';
   import NavBar from './components/NavBar.svelte';
+  import NowPlaying from './components/NowPlaying.svelte';
   import { isBook, router, sectionOf, type Section } from './lib/router.svelte';
   import { app } from './lib/state.svelte';
   import { freshFeed } from './lib/views';
   import BookPage from './views/BookPage.svelte';
   import Home from './views/Home.svelte';
+  import Player from './views/Player.svelte';
   import RateRun from './views/RateRun.svelte';
   import Scan from './views/Scan.svelte';
   import Scout from './views/Scout.svelte';
@@ -72,6 +74,8 @@
       {:catch}
         <p class="empty">The reader couldn't be loaded. Close Library and open it again.</p>
       {/await}
+    {:else if route.name === 'listen'}
+      {#key route.slug}<Player slug={route.slug} />{/key}
     {:else if route.name === 'book'}
       {#key route.slug}<BookPage slug={route.slug} />{/key}
     {:else}
@@ -81,7 +85,7 @@
 </main>
 
 {#if app.settings && route.name !== 'read'}
-  <NavBar {section} {fresh} />
+  <NavBar {section} {fresh}>{#if route.name !== 'listen'}<NowPlaying />{/if}</NavBar>
 {/if}
 
 {#if app.toast}

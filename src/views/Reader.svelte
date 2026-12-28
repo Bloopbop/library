@@ -19,7 +19,7 @@
   import { app, message } from '../lib/state.svelte';
   import { copies, reading, type Reading } from '../lib/store';
   import { allowSound } from '../narrator/allow';
-  import { isKept } from '../narrator/files';
+  import { narratorFiles } from '../narrator/files';
   import { cannotListen, Listening } from '../narrator/listening.svelte';
   import { BookScript, pointIn, type Line } from '../narrator/script';
   import { MODEL, voiceOf } from '../narrator/voices';
@@ -252,7 +252,7 @@
     if (!shown || !book || listening) return;
     const why = cannotListen();
     if (why) return app.say(why);
-    if (!downloading && !(await isKept(Object.values(MODEL)))) return void (sheet = { name: 'listen', start: true });
+    if (!downloading && !(await narratorFiles.has(Object.values(MODEL)))) return void (sheet = { name: 'listen', start: true });
     if (view !== shown) return; // The book was closed meanwhile.
     const script = new BookScript(shown.book);
     const { index, anchor } = shown.resolveCFI((left ? place : mark).cfi);
@@ -428,7 +428,7 @@
   async function copy(passage: Passage) {
     if (!book) return;
     try {
-      await navigator.clipboard.writeText(forClaude(passage, { ...refOf(book), finished: book.shelf === 'read' }));
+      await navigator.clipboard.writeText(forClaude({ ...passage, where: whereIn(passage) }, { ...refOf(book), finished: book.shelf === 'read' }));
       app.say('Copied. Paste it into a chat with Claude.');
     } catch {
       app.say(`The ${device} didn't allow copying. Try again.`);

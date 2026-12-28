@@ -1,11 +1,14 @@
 # Browser tests
 
-Five scripts test the built app with Playwright for Python. Four use Chrome, on a
+Six scripts test the built app with Playwright for Python. Four use Chrome, on a
 360 × 780 screen like the Galaxy S24's: `companion.py` for the shelves, notes and
 scanner, `reader.py` for reading books, `pdf.py` for PDFs, and
 `listening.py` for the narrator. `ipad.py` does the reading and listening again in
-WebKit, Safari's engine, on an 820 × 1180 screen like the iPad A16's. `harness.py` is what they share, and
+WebKit, Safari's engine, on an 820 × 1180 screen like the iPad A16's. `audiobook.py`, for audiobooks, uses
+both in turn. `harness.py` is what they share, and
 `sample_epub.py` and `sample_pdf.py` make the reader's books, every word of them made up.
+`make_sounds.py` made the hums in `sounds/`, which stand in for audiobooks: each second has its
+own pitch, so a test can tell which seconds it hears.
 
 They stand in for GitHub with an in-memory copy of `tests/sample-vault`, a small
 vault written by hand. `companion.py` also stands in for Open Library with
@@ -18,15 +21,16 @@ python3 tests/e2e/companion.py /tmp/shots              # screenshots go in the f
 python3 tests/e2e/reader.py /tmp/shots                 # they can all run at the same time
 python3 tests/e2e/pdf.py /tmp/shots
 python3 tests/e2e/listening.py /tmp/shots
+python3 tests/e2e/audiobook.py /tmp/shots
 python3 tests/e2e/ipad.py /tmp/shots
 python3 tests/e2e/companion.py /tmp/shots /tmp/dist    # optional: where to put the build
 ```
 
 Run them from the repository root. Each builds the app with the `/library/` base,
-serves it with `vite preview` (ports 4201 to 4207), and prints one PASS or FAIL
-line per check (companion 101, reader 36, pdf 36, listening 44, ipad 36), saving screenshots of each screen. Each exits non-zero
+serves it with `vite preview` (ports 4201 to 4209), and prints one PASS or FAIL
+line per check (companion 101, reader 36, pdf 36, listening 44, ipad 36, audiobook 63), saving screenshots of each screen. Each exits non-zero
 if any check fails. They use Google Chrome at `CHROME_PATH`, or `/usr/bin/google-chrome`, or else
-Playwright's own Chromium (`python3 -m playwright install chromium`). `ipad.py` needs
+Playwright's own Chromium (`python3 -m playwright install chromium`). `ipad.py` and `audiobook.py` need
 Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 
 `companion.py` covers:
@@ -86,6 +90,19 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 - how the last listening went, even one cut off, and copying it
 - starting the narrator with the site shut down
 
+`audiobook.py` covers:
+- the workers that read an audiobook's files and write down speech finding no storage and
+  connecting to nothing but this site; refusing a model file that isn't the one expected
+- files that aren't audiobooks, zipped or locked, refused with the reason
+- three MP3 files joined in order, every second where it was; files that can't be joined
+- playing, moving about, chapters, Undo, speed, the sleep timer, the lock screen's card, the
+  end of the book, playing on over other pages, and opening a lost file again
+- with a stand-in for the speech model that says which seconds it heard: saving the last 30
+  seconds, its note, hearing it again, Copy for Claude, and Undo
+- the place, the speed and playing with the site shut down
+- removing the sound, and adding it again as an M4B
+- the main parts of this again in WebKit
+
 `ipad.py` covers:
 - the app being allowed several processor cores in Safari too, and covers showing
 - the layer that hears touches over the page, with the page still unable to run code or
@@ -99,6 +116,9 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 
 WebKit on a computer isn't Safari on an iPad: how fast an iPad makes speech, and whether
 it plays on when locked, can only be checked there.
+
+`audiobook.py` downloads no speech model, so how well words are written down can only be
+checked by hand; `docs/audiobooks.md` has the figures from a real run.
 
 `listening.py` downloads no voice either, so how the narrator sounds, how fast the phone makes speech, and
 whether Android lets it play on with the screen really off can only be checked

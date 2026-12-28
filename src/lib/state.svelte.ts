@@ -1,3 +1,4 @@
+import { player } from '../audiobook/player.svelte';
 import { device } from './device';
 import { GitHubError } from './github';
 import { localIso } from './notes';
@@ -42,6 +43,8 @@ class AppState {
   ask = $state.raw<Ask | null>(null);
   /** Listen was tapped on a book page: the reader starts the narrator once the book is open. */
   listenNext = false;
+  /** Play was tapped on a book page: the audiobook starts once it's open. */
+  playNext = false;
   private toastTimer = 0;
   private lastSync = 0;
 
@@ -221,8 +224,9 @@ class AppState {
     await store.prefs.set(this.prefs);
   }
 
-  /** Deletes this app's data on this phone: token, cached vault, unsent notes, books and places in them. */
+  /** Deletes this app's data on this phone: token, cached vault, unsent notes, books, audiobooks and places in them. */
   async forget(): Promise<void> {
+    player.close();
     await store.forgetAll();
     this.settings = null;
     this.setVault(null);

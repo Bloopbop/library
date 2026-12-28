@@ -1,12 +1,13 @@
 // Everything the app keeps on the phone, in one IndexedDB database of its own.
 // Other apps on the same site keep theirs; "Forget this vault" deletes only this one.
 
+import type { Audiobook } from '../audiobook/types';
 import type { PdfText } from '../pdf/words';
 import type { Passage } from './passages';
 import type { AppNote, BookFile } from './types';
 
 export const DB_NAME = 'library-app';
-const VERSION = 2;
+const VERSION = 3;
 
 export interface Settings {
   owner: string;
@@ -111,6 +112,10 @@ function db(): Promise<IDBDatabase> {
         d.createObjectStore('epubs', { keyPath: 'sha' });
         d.createObjectStore('reading', { keyPath: 'slug' });
       }
+      if (event.oldVersion < 3) {
+        d.createObjectStore('audiobooks', { keyPath: 'slug' });
+        d.createObjectStore('sounds');
+      }
     };
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
@@ -127,7 +132,7 @@ function db(): Promise<IDBDatabase> {
 function done(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    // An error comes first, but only this says what went wrong.
     tx.onabort = () => reject(tx.error ?? new Error('Storage transaction aborted'));
   });
 }
@@ -236,7 +241,36 @@ export const reading = {
   put: (value: Reading) => write('reading', value),
 };
 
-/** Deletes this app's database: settings, token, cached vault, unsent notes, lookups, books and places. */
+/** Audiobooks added on this phone. Their sound, and that of saved clips, is kept apart: it's large. */
+export const audiobooks = {
+  get: (slug: string) => read<Audiobook>('audiobooks', slug),
+  all: () => readAll<Audiobook>('audiobooks'),
+  /** Keeps a new audiobook and its sound together, or neither if there isn't room. */
+  async add(book: Audiobook, sounds: Map<string, Blob>): Promise<void> {
+    const tx = (await db()).transaction(['audiobooks', 'sounds'], 'readwrite');
+    tx.objectStore('audiobooks').put(book);
+    for (const [id, sound] of sounds) tx.objectStore('sounds').put(sound, id);
+    await done(tx);
+  },
+  /** Changes an audiobook as it is now, whoever else is changing it, and deletes the sounds no longer wanted. */
+  async change(slug: string, how: (book: Audiobook) => Audiobook, unwanted: string[] = []): Promise<Audiobook | undefined> {
+    const tx = (await db()).transaction(['audiobooks', 'sounds'], 'readwrite');
+    const store = tx.objectStore('audiobooks');
+    const book = (await result(store.get(slug))) as Audiobook | undefined;
+    const next = book && how(book);
+    if (next) store.put(next);
+    for (const id of unwanted) tx.objectStore('sounds').delete(id);
+    await done(tx);
+    return next;
+  },
+};
+
+export const sounds = {
+  get: (id: string) => read<Blob>('sounds', id),
+  put: (id: string, sound: Blob) => write('sounds', sound, id),
+};
+
+/** Deletes this app's database: settings, token, cached vault, unsent notes, lookups, books, audiobooks and places. */
 export async function forgetAll(): Promise<void> {
   if (opening) (await opening).close();
   opening = null;

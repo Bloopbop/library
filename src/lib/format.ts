@@ -73,7 +73,22 @@ export function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** A file's size: "2.1 MB". */
+/** A file's size: "2.1 MB", or "1.4 GB". */
 export function megabytes(bytes: number): string {
+  if (bytes >= 1_000_000_000) return `${(bytes / 1_000_000_000).toFixed(1)} GB`;
   return `${Math.max(0.1, bytes / 1_000_000).toFixed(1)} MB`;
+}
+
+/** A time in a recording: "2:10:05", or "4:09". */
+export function clock(seconds: number): string {
+  const all = Math.max(0, Math.floor(seconds));
+  const [h, m, s] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60].map((n) => String(n).padStart(2, '0'));
+  return (Number(h) ? `${h}:${m}:${s}` : `${m}:${s}`).replace(/^0/, '');
+}
+
+/** How long something lasts: "9 h 40 min", "25 min", or "40 s". */
+export function lasting(seconds: number): string {
+  if (seconds < 60) return `${Math.max(0, Math.round(seconds))} s`;
+  const minutes = Math.round(seconds / 60);
+  return [Math.floor(minutes / 60) && `${Math.floor(minutes / 60)} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(' ');
 }

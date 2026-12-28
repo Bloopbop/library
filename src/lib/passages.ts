@@ -32,6 +32,7 @@ export function tidy(selected: string): string {
 }
 
 function quote(text: string): string {
+  if (!text) return '';
   return text
     .split('\n')
     .map((line) => `> ${line}`.trimEnd())
@@ -44,10 +45,10 @@ export function passageNote({ text, thought }: Pick<Passage, 'text' | 'thought'>
 }
 
 /** What "Copy for Claude" puts on the clipboard. Someone still reading asks not to be told what comes next. */
-export function forClaude(passage: Omit<Passage, 'cfi'>, book: { title: string; author: string; finished: boolean }): string {
+export function forClaude(passage: Pick<Passage, 'text' | 'thought'> & { where: string }, book: { title: string; author: string; finished: boolean }): string {
   const by = book.author ? ` by ${book.author}` : '';
   return [
-    `From ${book.title}${by} (${whereIn(passage)}):`,
+    `From ${book.title}${by} (${passage.where}):`,
     quote(passage.text),
     passage.thought.trim(),
     book.finished ? '' : "I'm still reading it. Please don't give away anything beyond this point.",

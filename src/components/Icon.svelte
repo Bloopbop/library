@@ -24,6 +24,8 @@
     play: 'M8 5.5v13l10.5-6.5z',
     pause: 'M9 5.5v13M15 5.5v13',
     again: 'M5.2 8A8 8 0 1 1 4 12.5M5 3.5V8h4.5',
+    ahead: 'M18.8 8A8 8 0 1 0 20 12.5M19 3.5V8h-4.5',
+    audiobook: 'M5 4.5h11.5A1.5 1.5 0 0 1 18 6v5M5 4.5v15M5 19.5h6M13 20v-3a4 4 0 0 1 8 0v3M13 17.5h2V21h-1a1 1 0 0 1-1-1zM21 17.5h-2V21h1a1 1 0 0 0 1-1z',
     sort: 'M7 4v16M3.5 16.5L7 20l3.5-3.5M13 6h8M13 11h6M13 16h4',
   } as const;
   export type IconName = keyof typeof PATHS;

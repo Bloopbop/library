@@ -1,9 +1,6 @@
 import '../lib/no-storage';
-import * as ort from 'onnxruntime-web/wasm';
-import glue from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
-import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import { PocketTTSEngine, PRECISION_STEMS } from 'pocket-tts-fast';
-import { modest } from './memory';
+import { runtime } from '../lib/onnx';
 import type { Sound } from './sound';
 
 // Makes the speech with Pocket TTS, away from the page so that the page never stutters.
@@ -27,10 +24,7 @@ function read(name: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 async function load(): Promise<void> {
-  WebAssembly.Memory = modest(WebAssembly.Memory);
-  // More than four rarely helps, and leaves nothing for the rest of the phone.
-  ort.env.wasm.numThreads = Math.max(1, Math.min(4, navigator.hardwareConcurrency));
-  ort.env.wasm.wasmPaths = { mjs: new URL(glue, location.href).href, wasm: new URL(wasm, location.href).href };
+  const ort = runtime();
   engine = await PocketTTSEngine.load(
     {
       tensor: (type, data, dims) => new ort.Tensor(type as 'float32', data as Float32Array, dims),

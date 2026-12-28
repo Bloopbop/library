@@ -89,15 +89,18 @@ function measureOnlyWhatIsThere(): Plugin {
 
 /**
  * Writes licences.txt beside the app: the terms of the code it's built on, and of the
- * fonts and picture decoders that come with pdf.js, which ask to travel with them.
+ * fonts and picture decoders that come with pdf.js, which ask to travel with them. That
+ * includes what our dependencies are built on in turn.
  */
 function licences(): Plugin {
   return {
     name: 'library-licences',
     apply: 'build',
     generateBundle() {
-      const { dependencies } = JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> };
-      const texts = Object.keys(dependencies).flatMap((name) => {
+      const needs = (folder: string) => Object.keys((JSON.parse(readFileSync(`${folder}package.json`, 'utf8')) as { dependencies?: object }).dependencies ?? {});
+      const names = new Set(needs(''));
+      for (const name of names) for (const next of needs(`node_modules/${name}/`)) names.add(next); // Goes on to those added on the way.
+      const texts = [...names].flatMap((name) => {
         const from = `node_modules/${name}`;
         const { license, homepage = '' } = JSON.parse(readFileSync(`${from}/package.json`, 'utf8')) as { license: string; homepage?: string };
         const files = [from, `${from}/standard_fonts`, `${from}/wasm`].filter(existsSync).flatMap((folder) =>

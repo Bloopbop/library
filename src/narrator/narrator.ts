@@ -1,5 +1,5 @@
 import { device } from '../lib/device';
-import { getFile } from './files';
+import { narratorFiles } from './files';
 import type { Sound } from './sound';
 import { fileOf, MODEL, MODEL_BYTES } from './voices';
 import type { Reply, Request } from './worker';
@@ -72,7 +72,7 @@ export class Narrator {
         this.got.set(name, so);
         this.progress([...this.got.values()].reduce((a, b) => a + b, 0) / MODEL_BYTES);
       };
-      const bytes = await getFile(fileOf(name), count, this.closed.signal);
+      const bytes = await narratorFiles.get(fileOf(name), count, this.closed.signal);
       post({ file: name, bytes }, [bytes.buffer]);
     } catch (error) {
       post({ file: name, error: error instanceof Error ? error.message : String(error) });

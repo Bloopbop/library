@@ -1,3 +1,4 @@
+import { oneSound } from '../lib/one-sound';
 import { REACHED_END, record, STOPPED, type Log } from './last';
 import { Narrator } from './narrator';
 import type { Line, Script } from './script';
@@ -63,6 +64,7 @@ export class Listening {
     try {
       const why = cannotListen();
       if (why) throw new Error(why);
+      oneSound(this.pause);
       if (!sample) this.log = record(voice, speed);
       // Playing already, quietly, while the narrator gets ready: the screen may go off before the first word.
       this.stream = await Stream.open();
@@ -84,9 +86,12 @@ export class Listening {
 
   toggle = (): void => {
     const { audio } = this.stream ?? {};
-    if (audio?.paused) void audio.play().catch((error) => this.fail(error));
-    else audio?.pause();
+    if (!audio?.paused) return this.pause();
+    oneSound(this.pause);
+    void audio.play().catch((error) => this.fail(error));
   };
+
+  private pause = (): void => this.stream?.audio.pause();
 
   /** Back to the start of the line that was being read 15 seconds ago. */
   back = (): void => {

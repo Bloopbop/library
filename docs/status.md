@@ -1,7 +1,7 @@
 # Status
 
-As of 2026-12-28, version 0.6.0 is live at
-`https://bloopbop.github.io/library/`. It opens EPUBs from the vault's `raw/`,
+As of 2026-12-28, version 0.7.0 is live at
+`https://bloopbop.github.io/library/`. It opens EPUBs and PDFs from the vault's `raw/`,
 reads them aloud as Peter Yearsley or another narrator, keeps the place, saves
 passages to the vault and copies them for Claude. The installed app on the phone
 updates itself. The device check last passed on 0.1.0.
@@ -12,10 +12,9 @@ every CI run.
 
 Version 0.6.0 brought reading and listening to the owner's iPad, in Safari.
 
-Version 0.7.0, on the branch `claude/adoring-einstein-ud1xfb`, opens PDFs too: as words
-that can be marked and read aloud, or as their printed pages. It also mends the reading
-screen, which a long chapter name made wider than the phone. Its pull
-request waits for the owner to merge it.
+Version 0.7.0 opens PDFs too: as words that can be marked and read aloud, or as their
+printed pages. It also mended the reading screen, which a long chapter name made wider
+than the phone.
 
 ## Waiting
 
@@ -31,13 +30,19 @@ request waits for the owner to merge it.
   on the page, tried on made-up books and four public ones. The owner opens a few of theirs, looks
   for joined or broken paragraphs, and says which. On the iPad, pinching a printed page
   larger can only be checked by hand.
-- **Next to build:** audiobook files with the last 30 seconds saved as a passage
-  (`docs/requirements.md`, step 5).
+- **Version 0.8.0** waits to be merged: audiobook files the owner adds on a book page, with the
+  last 30 seconds saved as a passage (`docs/audiobooks.md`).
+- **A try with a real audiobook**, once 0.8.0 is live. It was tested with made-up sounds, and
+  in Safari's engine on a computer only. On the phone: whether it plays on with the screen off, and how
+  long the words of a clip take. On the iPad: whether a long book in MP3 files plays, whether
+  its book page says that it's in parts, and whether it plays on when locked.
+- **Next to build:** loans: links, Libby import, photos and sharing (`docs/requirements.md`,
+  step 6).
 - **The reader** needs a look on the phone: whether selecting words with Android's
   own handles and swiping between pages feel right.
 - **Passages on other shelves.** The app now sends a `note` for books on To read
   and Read, not only the desk. The owner should check that the vault's
-  `screening-room-inbox` skill files those.
+  `screening-room-inbox` skill files those, and passages from audiobooks, whose place is a time and not a percentage.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested
   edits for 0.3.2, which is now live, so they can be accepted. It needs a part on
   reading and listening.
