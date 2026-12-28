@@ -30,8 +30,8 @@ than the phone.
   on the page, tried on made-up books and four public ones. The owner opens a few of theirs, looks
   for joined or broken paragraphs, and says which. On the iPad, pinching a printed page
   larger can only be checked by hand.
-- **Version 0.8.0**, on its branch: audiobook files the owner adds on a book page, with the
-  last 30 seconds saved as a passage (`docs/audiobooks.md`). It needs a pull request.
+- **Version 0.8.0** waits to be merged: audiobook files the owner adds on a book page, with the
+  last 30 seconds saved as a passage (`docs/audiobooks.md`).
 - **A try with a real audiobook**, once 0.8.0 is live. It was tested with made-up sounds, and
   in Safari's engine on a computer only. On the phone: whether it plays on with the screen off, and how
   long the words of a clip take. On the iPad: whether a long book in MP3 files plays, whether
