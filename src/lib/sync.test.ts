@@ -66,6 +66,13 @@ describe('books in raw/', () => {
     expect(github.calls.some((c) => c.path.endsWith(gitSha('PK a book')))).toBe(false);
   });
 
+  it('are pointed out when they are folders of loose files', async () => {
+    github.files.set('raw/Emma.epub/mimetype', 'application/epub+zip');
+    const vault = await sync(repo());
+    expect(vault.problems).toEqual([expect.stringMatching(/^Emma\.epub, in the raw folder, is itself a folder/)]);
+    expect(vault.epubs.some((e) => e.path.includes('Emma'))).toBe(false);
+  });
+
   it('are fetched once, then opened from the phone', async () => {
     github.files.set(PATH, 'PK a book');
     const epub = await listed();

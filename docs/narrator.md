@@ -62,6 +62,20 @@ before its first words doesn't replace the one before.
 If it ever stops: in Android's Settings, Apps, Chrome, Battery, choose
 *Unrestricted*, and try again.
 
+## On an iPad
+
+It needs Safari 26 or later. Four things differ from Chrome, all of them settled in
+Safari's engine (WebKit 26.6) on a computer, not yet on an iPad:
+
+- **Speed.** One processor core made speech 0.8 times as fast as it's spoken, and
+  four made it 1.8 times as fast, so the headers below matter as much as on the phone.
+- **The sound's format** is AAC in MP4 (`mp4.ts`). Opus, used in Chrome, is
+  reported to play badly in Safari.
+- **Permission to play.** Safari may refuse a sound that starts long after the tap that
+  asked for it, so the player is started in the tap itself, empty (`allow.ts`).
+- **Memory.** ONNX Runtime asks for the right to grow to 4 GB, which an iPad may
+  refuse. `memory.ts` asks again for half until it's allowed. The narrator uses 224 MB.
+
 ## How it's kept apart from the token
 
 The code that makes the speech is other people's (`pocket-tts-fast`, an early
@@ -78,6 +92,8 @@ database holds the GitHub token. So:
 `tests/e2e/listening.py` checks all three.
 
 `src/sw.js` also adds the two headers that let the app use several processor cores,
-which GitHub Pages can't send. Without them speech is several times slower, so the
+which GitHub Pages can't send. Chrome gets the lenient form (`credentialless`). Safari
+knows only the strict one (`require-corp`), so there covers are asked for with
+`crossorigin`. Without them speech is several times slower, so the
 narrator doesn't start: that happens only the first time the app is opened in a
 browser, and opening it again puts it right.

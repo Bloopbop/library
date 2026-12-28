@@ -1,9 +1,9 @@
 # CLAUDE.md — Library
 
-A phone app for the reader's Obsidian reading vault, **obsidian_books**, kept
+A phone and iPad app for the reader's Obsidian reading vault, **obsidian_books**, kept
 on GitHub as the private `book_brain` repository and looked after by Claude.
 The app reads the vault from GitHub with a fine-grained token kept on the
-phone. It shows the shelves (desk, to read, read with 1–10 ratings, passed),
+device. It shows the shelves (desk, to read, read with 1–10 ratings, passed),
 the scout's picks, a barcode scanner, and a reader for the EPUBs in the
 vault's `raw/` folder, with a narrator that reads them aloud. Each action becomes a short note in the vault's `inbox/`,
 for Claude to file. The app has no recommender of its own and never edits the
@@ -11,7 +11,9 @@ wiki.
 
 It is a Svelte 5 and TypeScript web app, built with Vite and installed from
 GitHub Pages (`/library/`). It's used in Chrome on an Android phone (a Galaxy
-S24, 360 × 780 CSS pixels).
+S24, 360 × 780 CSS pixels) and in Safari on an iPad (an A16, 820 × 1180). The two
+share only the vault: each has its own token, places, passages and book copies.
+Where this file says "phone", it means either.
 
 ## How we work
 
@@ -79,8 +81,10 @@ S24, 360 × 780 CSS pixels).
 - Nothing in a book may run or reach the network: its pages share the address
   where the token is kept. Three layers see to that: the frame can't run scripts
   (the `noScriptsInBooks` plugin in `vite.config.ts`), the app's content security
-  policy, and the page policy in `src/lib/epub.ts`. `tests/e2e/reader.py` opens a
-  hostile page to check. foliate-js is pinned to an exact version for this.
+  policy, and the page policy in `src/lib/epub.ts`. `tests/e2e/reader.py` and
+  `ipad.py` open a hostile page to check. foliate-js is pinned to an exact version
+  for this. In Safari the lock also keeps the app from hearing taps in the page: never
+  loosen it for that. `src/components/PageTouch.svelte` hears them from above.
 - The narrator's code is other people's. It runs only in the worker
   `src/narrator/worker.ts`, with no storage, under a policy from `src/sw.js` that
   lets it connect to this site alone. The page downloads the voice's files, from
@@ -115,6 +119,7 @@ BASE_PATH=/library/ npm run build            # production build in dist/
 python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/README.md
 python3 tests/e2e/reader.py /tmp/shots       # the reader's; they can all run at once
 python3 tests/e2e/listening.py /tmp/shots    # the narrator's
+python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's engine
 ```
 
 ## Where things are
@@ -131,18 +136,21 @@ python3 tests/e2e/listening.py /tmp/shots    # the narrator's
   safely with foliate-js. `passages.ts`: a passage as a note and as text for
   Claude. `book-styles.ts`: how pages look.
 - `src/lib/openlibrary.ts`, `scanner.ts`, `isbn.ts`: lookups and barcodes.
+- `src/lib/device.ts`: "phone", "iPad" or "Mac", for the app's wording only.
+  `words.ts`: the word under a finger, for PageTouch.
 - `src/lib/tones.ts`: spine tones and sizes from `spine_color`, pages and slug.
 - `src/lib/check.ts`: the device check. `src/lib/state.svelte.ts`: app state.
   `src/lib/views.ts`: what the screens derive from the vault.
 - `src/components/`: BookCover, Spine, Shelf, RatingControl, WaitingChips,
   ActionSheet, NavBar, Icon, NarratorChoice, and the reader's PassageSheet,
-  ContentsSheet, ListenSheet and EpubPicker.
+  ContentsSheet, ListenSheet, EpubPicker and PageTouch.
 - `src/views/`: Home (the Library screen), Shelves, BookPage, RateRun (Rate
   older reads), Reader (loaded only when a book is opened), Scout, Scan and
   Settings.
 - `src/narrator/`: reading aloud (`docs/narrator.md`). `voices.ts`: who can read, and
   the model's files. `script.ts`, `text.ts` and `numbers.ts`: a book as lines to say.
-  `worker.ts`: makes the speech. `stream.ts` and `webm.ts`: one endless sound.
+  `worker.ts`: makes the speech. `stream.ts`: one endless sound, as `webm.ts` (Opus, in
+  Chrome) or `mp4.ts` (AAC, in Safari). `allow.ts` and `memory.ts`: what Safari needs.
   `listening.svelte.ts`: all of it together. `last.ts`: how the last time went.
   `public/narrators/`: the voices; `scripts/add-narrator.py` makes one.
 - `src/sw.js`: the service worker. Keeps the app offline, and adds the headers the

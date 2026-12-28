@@ -8,7 +8,7 @@ can be tested in real time.
 import shutil, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from harness import CHROME, OWNER, REPO, TOKEN, check, fake_github, finish, sample_vault, serve
+from harness import CHROME, HUM, OWNER, REPO, TOKEN, check, fake_github, finish, sample_vault, serve
 from sample_epub import sample
 
 SHOTS = Path(sys.argv[1]); SHOTS.mkdir(exist_ok=True)
@@ -23,18 +23,6 @@ TRY = """async () => {
            github: await reach('https://api.github.com/user'), host: await reach('https://huggingface.co/'), own: await reach('/library/favicon.svg'),
            code: await import('data:text/javascript,export default 1').then(() => 'ran', () => 'refused') };
 }"""
-
-# Hums for a hundredth of a second a letter, and tells the page what it was asked to say.
-HUM = """const channel = new BroadcastChannel('narrator-test');
-let broken = false;
-channel.onmessage = ({ data }) => (broken = data === 'break');
-self.onmessage = ({ data }) => {
-  if (data.load) return self.postMessage({ ready: true });
-  if (broken) return self.postMessage({ error: 'The stand-in broke.' });
-  const samples = new Float32Array(240 * data.say.length).map((_, i) => 0.2 * Math.sin(i / 10));
-  channel.postMessage([data.voice, data.say]);
-  self.postMessage({ sound: { samples, rate: 24000 }, seconds: 0.01 }, [samples.buffer]);
-};"""
 
 # Lets the test see the sound, the marks on the page and what was said, and turn the screen off.
 SPY = """
@@ -245,6 +233,18 @@ try:
         check("it reads from the page shown, without page numbers or hidden words",
               texts()[so_far:so_far + 5] == ["The Second Lamp", "He met Saint Ives, at the door.", "“Is it late?”", "he asked.", "Paragraph two one."], str(texts()[so_far:so_far + 5]))
         page.click("[aria-label='Stop listening']")
+
+        # --- Changing one's mind before the voice starts ---------------------------------------
+        so_far = len(said())
+        page.evaluate("() => { document.querySelector('[aria-label=Listen]').click(); document.querySelector('[aria-label=\"Close the book\"]').click(); }")
+        page.locator("[data-testid=epub]").wait_for(); page.wait_for_timeout(1200)
+        check("closing the book just after a tap on Listen starts no voice", len(said()) == so_far and page.evaluate("sounds.every((s) => s.paused || !s.src)"), str(said()[so_far:]))
+        page.evaluate("() => { [...document.querySelectorAll('[data-testid=epub] a')].at(-1).click(); setTimeout(() => history.back()); }")
+        page.wait_for_timeout(800); page.locator("[data-testid=epub]").wait_for()
+        page.get_by_role("link", name="Open the book").click()
+        page.locator("[data-testid=where]").wait_for(); page.wait_for_timeout(1200)
+        check("backing out of a Listen before the book is there doesn't make the next opening read aloud", len(said()) == so_far and narrator.count() == 0, str(said()[so_far:]))
+
         page.evaluate("new BroadcastChannel('narrator-test').postMessage('break')")
         # The stand-in is started afresh each time, so it's told once it's there.
         page.get_by_role("button", name="Listen").click(); page.wait_for_timeout(600)

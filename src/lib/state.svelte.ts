@@ -1,3 +1,4 @@
+import { device } from './device';
 import { GitHubError } from './github';
 import { localIso } from './notes';
 import * as store from './store';
@@ -67,7 +68,7 @@ class AppState {
       this.setVault(await loadCached());
       this.outbox = await store.outbox.all();
     } catch (error) {
-      this.error = `This phone's storage couldn't be opened: ${message(error)}`;
+      this.error = `This ${device}'s storage couldn't be opened: ${message(error)}`;
     }
     this.ready = true;
     window.addEventListener('online', () => {

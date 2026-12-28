@@ -12,7 +12,7 @@ export const SPEEDS = [0.9, 1, 1.15, 1.3, 1.5];
 
 /** Why the narrator can't run in this browser, or not yet. Empty if it can. */
 export function cannotListen(): string {
-  if (!canStream()) return "This browser can't play the narrator. It needs Chrome.";
+  if (!canStream()) return "This browser can't play the narrator. It needs Chrome, or Safari 26 or later.";
   // The headers src/sw.js adds are missing: this is the app's first time open here.
   if (!crossOriginIsolated) return "The narrator isn't ready yet. Close Library, open it again, then try once more.";
   return '';

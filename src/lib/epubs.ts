@@ -5,6 +5,11 @@ export function isEpub(path: string): boolean {
   return /^raw\/.+\.epub$/i.test(path);
 }
 
+/** The EPUBs that are folders of loose files, which is how Apple Books exports some: "Middlemarch.epub". */
+export function loose(paths: string[]): string[] {
+  return [...new Set(paths.flatMap((path) => /^raw\/(?:[^/]+\/)*?([^/]+\.epub)\//i.exec(path)?.[1] ?? []))];
+}
+
 /** "raw/Eliot/Middlemarch.epub" as "Middlemarch", for lists. */
 export function epubName(path: string): string {
   return path.replace(/^.*\//, '').replace(/\.epub$/i, '');

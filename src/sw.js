@@ -6,7 +6,9 @@ import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-
 
 // Let the app use several processor cores at once, which the narrator needs.
 // "credentialless" still allows covers from other sites, fetched without cookies.
-const ISOLATED = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless' };
+// Only Chrome's family, which has userAgentData, surely knows it. "require-corp" does
+// the same in Safari, but shows only covers whose site allows it: BookCover asks.
+const ISOLATED = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': self.navigator.userAgentData ? 'credentialless' : 'require-corp' };
 
 // For the worker that makes the speech, which is other people's code: it can load
 // its parts from this site and connect to nothing else.

@@ -1,3 +1,4 @@
+import { device } from '../lib/device';
 import { voiceOf } from './voices';
 
 /**
@@ -117,7 +118,7 @@ export function describe(it: Listened): string[] {
     const stopped = !off.paused && off.read < off.for * 0.9 - 3;
     lines.push(`With the screen off for ${time(off.for)}, it read for ${time(off.read)}${off.paused ? ', with a pause' : stopped ? ', then stopped' : ''}.`);
   }
-  if (it.offNow) lines.push('The phone closed Library while the screen was off.');
+  if (it.offNow) lines.push(`The ${device} closed Library while the screen was off.`);
   else if (it.ended && it.ended !== STOPPED && it.ended !== REACHED_END) lines.push(`It ended with an error: ${it.ended}`);
   return lines;
 }

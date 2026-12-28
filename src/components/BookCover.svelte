@@ -29,6 +29,9 @@
     onclick?: () => void;
   } = $props();
 
+  // Outside Chrome, a site has to allow its pictures to be used here (src/sw.js says why). Open Library does.
+  const permission = 'userAgentData' in navigator ? undefined : 'anonymous';
+
   let failed = $state(false);
   $effect(() => {
     void coverUrl;
@@ -45,7 +48,7 @@
 
 {#snippet face()}
   {#if showImage}
-    <img src={coverUrl} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={() => (failed = true)} />
+    <img src={coverUrl} alt="" crossorigin={permission} loading="lazy" referrerpolicy="no-referrer" onerror={() => (failed = true)} />
   {:else}
     <span class="lib-book-type">
       <span class="lib-book-glyph" aria-hidden="true">{initial(title)}</span>

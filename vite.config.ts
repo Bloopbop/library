@@ -46,8 +46,9 @@ function contentSecurityPolicy(): Plugin {
 
 /**
  * foliate-js shows a book's pages in a frame allowed to run scripts, to work
- * around a Safari bug. This app runs in Chrome, which doesn't need that, so the
- * permission is taken away: nothing in a book can run. Fails if the line moves.
+ * around a Safari bug that keeps the app from hearing taps in it. The permission is
+ * taken away here: nothing in a book can run, and in Safari the app listens over the
+ * page instead (src/components/PageTouch.svelte). Fails if the line moves.
  */
 function noScriptsInBooks(): Plugin {
   const allowed = 'allow-same-origin allow-scripts';
@@ -57,6 +58,31 @@ function noScriptsInBooks(): Plugin {
       if (!/foliate-js\/(paginator|fixed-layout)\.js/.test(id)) return;
       if (!code.includes(allowed)) this.error(`${id} no longer sets "${allowed}": check how it frames a book's pages.`);
       return { code: code.replace(allowed, 'allow-same-origin'), map: null };
+    },
+  };
+}
+
+/**
+ * foliate-js measures a page again whenever its size changes, even while the page is
+ * still loading or just after it's gone, and throws. There is nothing to measure then:
+ * a page is measured once it has loaded. Fails if the lines change.
+ */
+function measureOnlyWhatIsThere(): Plugin {
+  const changes = [
+    ['if (!this.#view) return\n        this.#view.render(', 'if (!this.#view?.document?.body) return\n        this.#view.render('],
+    ['const { documentElement } = this.document\n', 'if (!this.document?.body) return\n        const { documentElement } = this.document\n'],
+    ['requestAnimationFrame(() => {\n            this.#replaceBackground(', 'requestAnimationFrame(() => {\n            if (this.#view) this.#replaceBackground('],
+    ['then(() => this.#view.expand())', 'then(() => this.#view?.expand())'],
+  ];
+  return {
+    name: 'library-measure-only-what-is-there',
+    transform(code, id) {
+      if (!/foliate-js\/paginator\.js/.test(id)) return;
+      for (const [from, to] of changes) {
+        if (code.split(from).length !== 2) this.error(`${id} no longer has "${from}": check how it measures a page.`);
+        code = code.replace(from, () => to);
+      }
+      return { code, map: null };
     },
   };
 }
@@ -81,6 +107,7 @@ export default defineConfig({
     svelte(),
     contentSecurityPolicy(),
     noScriptsInBooks(),
+    measureOnlyWhatIsThere(),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',
@@ -90,7 +117,7 @@ export default defineConfig({
       manifest: {
         name: 'Library',
         short_name: 'Library',
-        description: 'Your reading vault on your phone: shelves, ratings, the scout and a barcode scanner.',
+        description: 'Your reading vault on your phone or iPad: shelves, ratings, books read and read aloud, the scout and a barcode scanner.',
         lang: 'en',
         display: 'standalone',
         orientation: 'portrait',

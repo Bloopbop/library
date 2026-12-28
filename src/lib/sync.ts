@@ -1,6 +1,6 @@
 import { GitHub, GitHubError, type TreeEntry, type VaultRepo } from './github';
 import { commitMessage, noteText, notePath } from './notes';
-import { isEpub } from './epubs';
+import { isEpub, loose } from './epubs';
 import { blobs, epubs, outbox, syncState, type OutboxItem, type SyncState } from './store';
 import type { AppNote, EpubFile, Vault } from './types';
 import { buildVault, isVaultFile } from './vault';
@@ -60,6 +60,7 @@ export function sync(repo: VaultRepo): Promise<Vault> {
       state,
     );
     if (tree.truncated) vault.problems.push('GitHub listed only part of the vault, so some books may be missing.');
+    for (const name of loose(tree.entries.map((e) => e.path))) vault.problems.push(`${name}, in the raw folder, is itself a folder. Apple Books exports some books that way. Zip it into one EPUB file, and Library can open it.`);
     return vault;
   });
 }
