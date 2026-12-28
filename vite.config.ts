@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs';
 import { env } from 'node:process';
-import { defineConfig, type Plugin } from 'vite';
+import { defaultClientConditions, defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -17,7 +17,7 @@ const appVersion = `${version} (${env.GITHUB_SHA?.slice(0, 7) ?? 'local'})`;
 // book lookups. Covers are plain images, from Open Library and wherever the
 // vault's cover_url points. blob: is for the pages, styles and fonts of an open
 // EPUB. Never add it to script-src: a book's scripts could read the token.
-const csp = [
+const app = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' blob:",
@@ -29,18 +29,31 @@ const csp = [
   "manifest-src 'self'",
   "base-uri 'self'",
   "form-action 'none'",
-].join('; ');
+];
+
+// The voice test page (voices/index.html) downloads voices from Hugging Face,
+// which passes large files on to a server near the phone, and plays what they say. The voices' own code runs in a worker, whose stricter
+// policy comes from public/voices/sw.js.
+const voices = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "media-src blob:",
+  "connect-src 'self' https://huggingface.co https://*.hf.co",
+  "worker-src 'self'",
+  "base-uri 'self'",
+  "form-action 'none'",
+];
 
 // Production builds only: the dev server needs inline scripts for hot reload.
 function contentSecurityPolicy(): Plugin {
   return {
     name: 'library-content-security-policy',
     apply: 'build',
-    transformIndexHtml(html) {
-      return html.replace(
-        '<!-- content-security-policy -->',
-        `<meta http-equiv="Content-Security-Policy" content="${csp}" />`,
-      );
+    transformIndexHtml(html, { path }) {
+      const policy = (path.startsWith('/voices/') ? voices : app).join('; ');
+      return html.replace('<!-- content-security-policy -->', `<meta http-equiv="Content-Security-Policy" content="${policy}" />`);
     },
   };
 }
@@ -66,6 +79,15 @@ export default defineConfig({
   base,
   // Served as it is in development too, so the change above always applies.
   optimizeDeps: { exclude: ['foliate-js'] },
+  build: { rolldownOptions: { input: { main: 'index.html', voices: 'voices/index.html' } } },
+  // The voice worker and what it loads sit under voices/, where the test page's
+  // service worker is in charge of them. ONNX Runtime comes as files of its own:
+  // each processor core loads them again.
+  resolve: { conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions] },
+  worker: {
+    format: 'es',
+    rolldownOptions: { output: { entryFileNames: 'voices/[name]-[hash].js', chunkFileNames: 'voices/[name]-[hash].js', assetFileNames: 'voices/[name]-[hash][extname]' } },
+  },
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [
     svelte(),
@@ -94,11 +116,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Parts of foliate-js for formats and features the app doesn't use.
-        globIgnores: ['**/{mobi,fb2,comic-book,fflate,search,tts}-*.js'],
+        globIgnores: ['**/{mobi,fb2,comic-book,fflate,search,tts}-*.js', 'voices/**', 'assets/voices-*'],
         cleanupOutdatedCaches: true,
         // Vault reads and writes always go to the network. Covers are left to
         // the browser's own cache: opaque images would count as megabytes each.
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /\/voices\//],
       },
     }),
   ],

@@ -19,7 +19,7 @@ S24, 360 × 780 CSS pixels).
   request per change; never push to `main`. Merging redeploys the site, and
   the installed app updates itself.
 - Before opening a pull request, run `npm run check`, `npm test` and the
-  two browser tests (`tests/e2e/README.md`). Say in the pull request what ran and
+  browser tests (`tests/e2e/README.md`). Say in the pull request what ran and
   how many checks passed.
 - `docs/status.md` lists what is waiting on someone. Keep it current.
 - For any question about this codebase, call a Repowise tool first (get_answer
@@ -104,7 +104,8 @@ npm run coverage                             # the same, writing coverage/lcov.i
 npm run tokens                               # design/tokens.json -> src/styles/tokens.css
 BASE_PATH=/library/ npm run build            # production build in dist/
 python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/README.md
-python3 tests/e2e/reader.py /tmp/shots       # the reader's; the two can run at once
+python3 tests/e2e/reader.py /tmp/shots       # the reader's; they can all run at once
+python3 tests/e2e/voices.py /tmp/shots       # the voice test page's
 ```
 
 ## Where things are
@@ -130,5 +131,8 @@ python3 tests/e2e/reader.py /tmp/shots       # the reader's; the two can run at 
 - `src/views/`: Home (the Library screen), Shelves, BookPage, RateRun (Rate
   older reads), Reader (loaded only when a book is opened), Scout, Scan and
   Settings.
+- `voices/`, `src/voices/`, `public/voices/`: the voice test, a temporary page of
+  its own to choose the narrator (`docs/voice-test.md`). The voices' code is other
+  people's: it runs only in the worker, with no storage and no outside network.
 - `tests/sample-vault/` and `src/lib/testing/fake-github.ts`: the made-up vault
   and a fake GitHub API over it, for the unit tests.

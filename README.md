@@ -67,6 +67,9 @@ Places, highlights and copies stay on the phone. Books are shown with
   `inbox/`) and the names of the EPUBs in `raw/`. It fetches an EPUB only when
   you open that book, and nothing else in `raw/`.
 - Nothing inside a book can run or reach the internet from the app.
+- The voice test (Settings, *Open the voice test*) downloads the voice you play
+  from Hugging Face. The voices' code runs apart from the app's data and
+  can't connect to any other site.
 - Several GitHub Pages projects under one account share one web address, so
   the browser treats them as one site. *Forget this vault* in Settings deletes
   only this app's data.
@@ -115,5 +118,6 @@ npm test                                     # unit tests (vitest), on the sampl
 npm run coverage                             # the same, writing coverage/lcov.info (CI sends it to Repowise)
 BASE_PATH=/library/ npm run build            # production build in dist/
 python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/README.md
-python3 tests/e2e/reader.py /tmp/shots       # the reader's; the two can run at once
+python3 tests/e2e/reader.py /tmp/shots       # the reader's; they can all run at once
+python3 tests/e2e/voices.py /tmp/shots       # the voice test page's
 ```
