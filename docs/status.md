@@ -12,7 +12,7 @@ every CI run.
 
 ## Waiting
 
-- **Reading, listening and talking.** `docs/requirements.md` is a draft for the
-  owner to review. Three decisions under "Still to decide" are the owner's.
+- **Reading and listening.** `docs/requirements.md` is a draft for the owner to
+  review. Two answers under "Still to decide" are the owner's.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested
   edits for 0.3.2, which is now live, so they can be accepted.
