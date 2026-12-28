@@ -53,6 +53,9 @@ export function record(voice: string, speed: number) {
   let last = 0;
   let keptAt = 0;
   const keep = () => {
+    // One stopped before it had made a word says nothing: the one before it stays.
+    const failed = !!it.ended && it.ended !== STOPPED;
+    if (!it.madeIn && !it.madeInOff && !it.offNow && !failed) return;
     keptAt = Date.now();
     localStorage.setItem(KEY, JSON.stringify(it));
   };

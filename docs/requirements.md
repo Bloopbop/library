@@ -44,7 +44,7 @@ parts, the EPUB reader and the narrator, are built; each requirement below says 
   for offline use. Add audiobook files from the phone; those stay on the phone.
   *EPUBs: built in 0.4.0.*
 - **R2.** Start any EPUB as audio at any time, offline and with the screen off.
-  *Built in 0.5.0; the screen off is still to be confirmed on the phone.*
+  *Built in 0.5.0, and confirmed with the screen off on the phone.*
 - **R3.** Each book page shows every way to get that book and opens the right app.
 - **R4.** Each format keeps its own bookmark. A bookmark can be sent on its own,
   without a note. (Today "Where you are" needs words with it.)

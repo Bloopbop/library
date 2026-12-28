@@ -1,10 +1,10 @@
 # Status
 
-As of 2026-12-28, version 0.4.1 is live at
+As of 2026-12-28, version 0.5.0 is live at
 `https://bloopbop.github.io/library/`. It opens EPUBs from the vault's `raw/`,
-keeps the place, saves passages to the vault and copies them for Claude, and has
-the page where the narrator was chosen: Peter Yearsley. The installed app on the
-phone updates itself. The device check last passed on 0.1.0.
+reads them aloud as Peter Yearsley or another narrator, keeps the place, saves
+passages to the vault and copies them for Claude. The installed app on the phone
+updates itself. The device check last passed on 0.1.0.
 
 Repowise indexes the repository for Claude, checks each pull request with its
 PR bot (free checks, no AI review), and takes a test coverage report from
@@ -12,10 +12,13 @@ every CI run.
 
 ## Waiting
 
-- **Listening (0.5.0)** is on a branch for the owner to merge, then try on the
-  phone: open a book, tap *Listen*, turn the screen off for a few minutes. The voice
-  test stopped each time; `docs/narrator.md` says what was changed and why. If it
-  still stops, Settings, Listening, *Copy for Claude* has what is needed.
+- **How fast the phone makes speech.** Listening reads on with the screen off
+  (confirmed on 0.5.0), but the copied result came without its details. After the
+  next listening on 0.5.1, Settings, Listening, *Copy for Claude* should have them.
+- **0.5.1** is on a branch for the owner to merge: a *Listen* stopped before its first
+  words no longer replaces those details, and two quick taps no longer start two voices.
+- **Next to build:** audiobook files, with the last 30 seconds saved as a passage
+  (`docs/requirements.md`, step 3).
 - **The reader** needs a look on the phone: whether selecting words with Android's
   own handles and swiping between pages feel right.
 - **Passages on other shelves.** The app now sends a `note` for books on To read

@@ -46,18 +46,20 @@ line being read, turns the pages and keeps the place.
 The voice test (0.4.1) stopped a few seconds after the screen went off, four times
 out of four. It played each paragraph as a sound of its own, and it stopped just after
 the first ended. The likely cause is that Android lets a page play on only
-while something is playing. This hasn't been confirmed on the phone.
+while something is playing.
 
 So `stream.ts` plays one sound that starts with the tap and never ends: each line is
 added to it, and a hiss too soft to hear fills any wait. Playing also shows on the
-lock screen, with pause and back.
+lock screen, with pause and back. With this, 0.5.0 read on with the screen off on the
+owner's phone on 2026-12-28.
 
 Settings, Listening, *Last time you listened* says how it went: how fast speech was
 made, any waiting, and for how long it read with the screen off. It is written down as
-it goes, so it is there even if it failed or the phone closed the app.
+it goes, so it is there even if it failed or the phone closed the app. One stopped
+before its first words doesn't replace the one before.
 *Copy for Claude* copies it.
 
-If it still stops: in Android's Settings, Apps, Chrome, Battery, choose
+If it ever stops: in Android's Settings, Apps, Chrome, Battery, choose
 *Unrestricted*, and try again.
 
 ## How it's kept apart from the token

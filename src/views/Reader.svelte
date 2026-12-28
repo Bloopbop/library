@@ -52,6 +52,8 @@
   /** The line being read, and its words on the page shown. */
   let spoken: { line: Line; doc: Document; range: Range } | null = null;
   let steering = false;
+  /** Between a tap on Listen and the narrator's start: a second tap mustn't start a second voice. */
+  let starting = false;
 
   onMount(() => {
     let closed = false;
@@ -63,6 +65,7 @@
       closed = true;
       dark.removeEventListener('change', restyle);
       window.removeEventListener('keydown', onkey);
+      app.listenNext = false; // Asked for in this book, not the next.
       close();
     };
   });
@@ -173,13 +176,28 @@
   /** Reads aloud from here, or first offers the download. */
   async function listen(downloading = false) {
     app.listenNext = false;
-    if (!view || !book || listening) return;
+    if (starting) return;
+    starting = true;
+    try {
+      await startListening(downloading);
+    } catch (error) {
+      app.say(message(error));
+    } finally {
+      starting = false;
+    }
+  }
+
+  async function startListening(downloading: boolean) {
+    const shown = view;
+    if (!shown || !book || listening) return;
     const why = cannotListen();
     if (why) return app.say(why);
     if (!downloading && !(await isKept(Object.values(MODEL)))) return void (sheet = { name: 'listen', start: true });
-    const script = new BookScript(view.book);
-    const { index, anchor } = view.resolveCFI((left ? place : mark).cfi);
+    if (view !== shown) return; // The book was closed meanwhile.
+    const script = new BookScript(shown.book);
+    const { index, anchor } = shown.resolveCFI((left ? place : mark).cfi);
     const first = await script.from(index, anchor);
+    if (view !== shown) return;
     if (!first) return app.say("There's nothing to read aloud from here on.");
     left = null;
     following = true;
