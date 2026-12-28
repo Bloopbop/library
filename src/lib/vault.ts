@@ -2,7 +2,7 @@ import { toIsbn13 } from './isbn';
 import { parseNote } from './notes';
 import { parseBook, parseDismissed, parseFeed, resolveLinks } from './parse';
 import { authorKey, bookSlug, compact, slugify, titleKey } from './slug';
-import type { AppNote, Book, BookRef, Dismissal, FeedEntry, Shelf, Vault } from './types';
+import type { AppNote, Book, BookRef, Dismissal, EpubFile, FeedEntry, Shelf, Vault } from './types';
 
 export const FEED_PATH = 'feed/latest.md';
 export const DISMISSED_PATH = 'dismissed.csv';
@@ -11,7 +11,7 @@ const SHELF_PATH = /^wiki\/(currently-reading|to-be-read|shelved)\/[^/]+\.md$/;
 const INBOX_PATH = /^inbox\/[^/]+\.md$/;
 const SHELVES: Record<string, Shelf> = { 'currently-reading': 'reading', 'to-be-read': 'to-read', shelved: 'read' };
 
-/** The vault files the app reads. Nothing in raw/ is ever fetched. */
+/** The vault files a sync reads. Nothing in raw/ is fetched here: a book is fetched only when the reader opens it. */
 export function isVaultFile(path: string): boolean {
   return SHELF_PATH.test(path) || INBOX_PATH.test(path) || path === FEED_PATH || path === DISMISSED_PATH;
 }
@@ -22,8 +22,9 @@ export interface VaultFile {
   text: string;
 }
 
-export function buildVault(files: VaultFile[], meta: { branch: string; treeSha: string; syncedAt: string }): Vault {
-  const vault: Vault = { ...meta, books: [], feed: [], dismissed: [], inbox: [], problems: [] };
+export function buildVault(files: VaultFile[], meta: { branch: string; treeSha: string; syncedAt: string; epubs?: EpubFile[] }): Vault {
+  const { branch, treeSha, syncedAt, epubs = [] } = meta;
+  const vault: Vault = { branch, treeSha, syncedAt, epubs, books: [], feed: [], dismissed: [], inbox: [], problems: [] };
   for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
     try {
       const shelf = SHELF_PATH.exec(file.path);

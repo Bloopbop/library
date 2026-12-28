@@ -1,7 +1,7 @@
 {
   "name": "library",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.4.0",
   "type": "module",
   "description": "Library: a phone app for the obsidian_books reading vault. Shelves, ratings, the scout feed and a barcode scanner; every action goes to the vault as an inbox note for Claude.",
   "scripts": {
@@ -29,6 +29,7 @@
     "workbox-window": "^7.4.1"
   },
   "dependencies": {
+    "foliate-js": "1.0.1",
     "js-yaml": "^4.1.0"
   },
   "engines": {

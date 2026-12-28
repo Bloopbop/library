@@ -10,13 +10,20 @@ export type Route =
   | { name: 'scan' }
   | { name: 'settings' }
   | { name: 'rate' }
-  | { name: 'book'; slug: string };
+  | { name: 'book'; slug: string }
+  | { name: 'read'; slug: string };
 
-/** A section of the bottom bar. A book page belongs to the section it was opened from; the rating run to Shelves. */
-export type Section = Exclude<Route['name'], 'book' | 'rate'>;
+/** A section of the bottom bar. A book, and its reader, belong to the section they were opened from; the rating run to Shelves. */
+export type Section = Exclude<Route['name'], 'book' | 'read' | 'rate'>;
+type BookRoute = Extract<Route, { slug: string }>;
+
+/** Whether the route is about one book: its page, or the book itself. */
+export function isBook(route: Route): route is BookRoute {
+  return route.name === 'book' || route.name === 'read';
+}
 
 /** The bar's section for a page that isn't a book page. */
-export function sectionOf(route: Exclude<Route, { name: 'book' }>): Section {
+export function sectionOf(route: Exclude<Route, BookRoute>): Section {
   return route.name === 'rate' ? 'shelf' : route.name;
 }
 
@@ -31,7 +38,8 @@ export function parseRoute(hash: string): Route {
     case 'shelf':
       return { name: 'shelf', tab: SHELF_TABS.includes(arg as ShelfTab) ? (arg as ShelfTab) : 'to-read' };
     case 'book':
-      return arg ? { name: 'book', slug: decodeURIComponent(arg) } : { name: 'home' };
+    case 'read':
+      return arg ? { name, slug: decodeURIComponent(arg) } : { name: 'home' };
     default:
       return { name: 'home' };
   }
@@ -42,7 +50,8 @@ export function href(route: Route): string {
     case 'shelf':
       return `#/shelf/${route.tab}`;
     case 'book':
-      return `#/book/${encodeURIComponent(route.slug)}`;
+    case 'read':
+      return `#/${route.name}/${encodeURIComponent(route.slug)}`;
     case 'home':
       return '#/';
     default:
@@ -72,7 +81,7 @@ class Router {
 
   constructor() {
     if (typeof window === 'undefined') return;
-    if (this.route.name !== 'book') this.from = sectionOf(this.route);
+    if (!isBook(this.route)) this.from = sectionOf(this.route);
     // Scroll is put back by hand, after the page for that entry has been drawn.
     history.scrollRestoration = 'manual';
     this.step = stepOf(history.state) ?? 0;
@@ -87,7 +96,7 @@ class Router {
       if (known === undefined) this.mark(this.step);
       this.canGoBack = this.step > 0;
       this.route = parseRoute(location.hash);
-      if (this.route.name !== 'book') this.from = sectionOf(this.route);
+      if (!isBook(this.route)) this.from = sectionOf(this.route);
       this.changes++;
       const y = known === undefined ? 0 : (this.scrolls.get(this.step) ?? 0);
       void tick().then(() => window.scrollTo(0, y));

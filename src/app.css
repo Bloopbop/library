@@ -164,6 +164,31 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .mini-spine { flex: none; width: 14px; height: 40px; border-radius: var(--radius-book) var(--radius-book) 1px 1px; background: var(--tone); box-shadow: inset 1px 0 rgb(255 255 255 / 0.3); }
 .path { margin-top: var(--space-8); overflow-wrap: anywhere; }
 
+.open-epub { display: grid; gap: 6px; }
+.file-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); }
+.linkish { min-height: 44px; margin: -13px 0; padding: 0; border: 0; background: none; color: var(--ink-accent); font-weight: 600; cursor: pointer; }
+
+/* ---------- Reader ---------- */
+.reader { position: fixed; inset: 0; z-index: 10; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.reader-top, .reader-foot { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); }
+.reader-top { height: 52px; }
+.reader-top h1 { flex: 1; text-align: center; }
+.reader-top h1:focus { outline: none; }
+/* The same height with page buttons or passage buttons in it, so selecting words never moves the page. */
+.reader-foot { height: 64px; }
+.reader-foot .lib-btn { flex: 1; padding: 0 var(--space-2); }
+.reader-foot .where { flex: 1; text-align: center; }
+.reader-page { position: relative; min-height: 0; }
+.reader-page foliate-view { position: absolute; inset: 0; }
+.reader-status { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: var(--space-4); padding: var(--space-5); text-align: center; background: var(--bg); }
+.passage-words { max-height: 38dvh; margin: var(--space-4) 0 0; padding: var(--space-4); overflow-y: auto; border-radius: var(--radius-md); background: var(--surface-sunk); font: 400 19px / 25px var(--font-display); white-space: pre-line; }
+.rows { display: grid; margin-top: var(--space-2); }
+.rows button { display: block; width: 100%; min-height: 48px; padding: var(--space-2) 0; border: 0; border-bottom: 1px solid var(--line); background: none; font: 400 16px / 22px var(--font-sans); text-align: left; cursor: pointer; }
+.rows li:last-child button { border-bottom: 0; }
+.rows [aria-current='true'] { color: var(--ink-accent); font-weight: 600; }
+.rows .two-lines { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sheet-section { margin-top: var(--space-5); }
+
 /* ---------- Scout ---------- */
 .pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .pager::-webkit-scrollbar { display: none; }

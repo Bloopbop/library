@@ -1,25 +1,29 @@
-# Browser test
+# Browser tests
 
-`companion.py` tests the built app in Chrome with Playwright for Python, on a
-360 × 780 screen like the Galaxy S24's. It
-stands in for GitHub with an in-memory copy of `tests/sample-vault`, a small
-vault written by hand. It also stands in for Open Library with hand-written
-answers, for the camera with Chrome's fake device, and for the barcode reader
-with a scripted one. Nothing reaches a real vault or service.
+Two scripts test the built app in Chrome with Playwright for Python, on a
+360 × 780 screen like the Galaxy S24's: `companion.py` for the shelves, notes and
+scanner, and `reader.py` for reading books. `harness.py` is what they share, and
+`sample_epub.py` makes the reader's books, every word of them made up.
+
+They stand in for GitHub with an in-memory copy of `tests/sample-vault`, a small
+vault written by hand. `companion.py` also stands in for Open Library with
+hand-written answers, for the camera with Chrome's fake device, and for the
+barcode reader with a scripted one. Nothing reaches a real vault or service.
 
 ```bash
 pip install playwright        # once; add --break-system-packages where pip asks
 python3 tests/e2e/companion.py /tmp/shots              # screenshots go in the folder named
+python3 tests/e2e/reader.py /tmp/shots                 # can run at the same time
 python3 tests/e2e/companion.py /tmp/shots /tmp/dist    # optional: where to put the build
 ```
 
-Run it from the repository root. It builds the app with the `/library/`
-base, serves it with `vite preview` on port 4201, and prints one PASS or FAIL
-line per check (101 in all), saving screenshots of each screen. It exits non-zero if any check fails. It uses
-Google Chrome at `CHROME_PATH`, or `/usr/bin/google-chrome`, or else
+Run them from the repository root. Each builds the app with the `/library/` base,
+serves it with `vite preview` (ports 4201 and 4202), and prints one PASS or FAIL
+line per check (101 and 36), saving screenshots of each screen. Each exits non-zero
+if any check fails. They use Google Chrome at `CHROME_PATH`, or `/usr/bin/google-chrome`, or else
 Playwright's own Chromium (`python3 -m playwright install chromium`).
 
-It covers:
+`companion.py` covers:
 - setup and a refused token
 - reading the vault (never `raw/`)
 - every kind of note, and taking notes back
@@ -40,5 +44,18 @@ It covers:
 - the device check
 - *Forget this vault* leaving other apps' storage on the same site alone
 
-When a change alters something the test looks for, update the test in the same
+`reader.py` covers:
+- finding a book's EPUB by name or by choice, and fetching it only when opened
+- turning pages by tap, swipe, key and button, and keeping the place
+- saving a passage, its note in the vault, its highlight, Undo and removing it
+- Copy for Claude, the contents, the text size and the dark theme
+- a page that tries to run code and reach the network: nothing runs, and a real
+  listening socket hears no connection
+- endnotes, without losing the place
+- locked books, books out of reach, and removing the copies on the phone
+- starting the installed app and opening a book with the site shut down
+
+Selecting words with Android's own handles can only be checked on the phone.
+
+When a change alters something a test looks for, update the test in the same
 pull request.

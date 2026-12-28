@@ -52,6 +52,7 @@ export class GitHub {
           Accept: 'application/vnd.github+json',
           Authorization: `Bearer ${this.ref.token}`,
           ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...init.headers,
         },
       });
     } catch {
@@ -80,6 +81,27 @@ export class GitHub {
   async blob(sha: string): Promise<string> {
     const data = (await (await this.call(`/git/blobs/${sha}`)).json()) as { content: string; encoding: string };
     return data.encoding === 'base64' ? fromBase64(data.content) : data.content;
+  }
+
+  /** A file's bytes just as they are in the repository, for books. Reports how much has arrived, from 0 to 1. */
+  async bytes(sha: string, size: number, progress: (fraction: number) => void = () => {}): Promise<Blob> {
+    const response = await this.call(`/git/blobs/${sha}`, { headers: { Accept: 'application/vnd.github.raw+json' } });
+    if (!response.body) return response.blob();
+    const reader = response.body.getReader();
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    let received = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        received += value.length;
+        if (size) progress(Math.min(1, received / size));
+      }
+    } catch {
+      throw new GitHubError(0, 'The download stopped partway. The phone may be offline.');
+    }
+    return new Blob(parts);
   }
 
   /** Creates a file. Fails with 422 if the path is taken. */

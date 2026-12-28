@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { notePath, parseNote } from './notes';
-import { forgetAll, outbox } from './store';
-import { flush, loadCached, queue, sync, takeBack } from './sync';
-import { FakeGitHub, sampleVault } from './testing/fake-github';
+import { epubs, forgetAll, outbox } from './store';
+import { fetchEpub, flush, loadCached, queue, sync, takeBack } from './sync';
+import { FakeGitHub, gitSha, sampleVault } from './testing/fake-github';
 import type { AppNote } from './types';
 
 let github: FakeGitHub;
@@ -52,6 +52,57 @@ describe('syncing the vault', () => {
   it('explains a refused token and a missing repository', async () => {
     await expect(sync({ ...repo(), token: 'wrong' })).rejects.toThrow(/refused the token/);
     await expect(sync({ ...repo(), repo: 'other' })).rejects.toThrow(/can't find the vault/);
+  });
+});
+
+describe('books in raw/', () => {
+  const PATH = 'raw/bleak-house-charles-dickens.epub';
+  const listed = async () => (await sync(repo())).epubs.find((e) => e.path === PATH)!;
+
+  it('are listed by a sync and in the cache, but not fetched', async () => {
+    github.files.set(PATH, 'PK a book');
+    expect(await listed()).toEqual({ path: PATH, sha: gitSha('PK a book'), size: 9 });
+    expect((await loadCached())?.epubs.map((e) => e.path)).toContain(PATH);
+    expect(github.calls.some((c) => c.path.endsWith(gitSha('PK a book')))).toBe(false);
+  });
+
+  it('are fetched once, then opened from the phone', async () => {
+    github.files.set(PATH, 'PK a book');
+    const epub = await listed();
+    const progress = vi.fn();
+    expect(await (await fetchEpub(repo(), epub, progress)).text()).toBe('PK a book');
+    expect(progress).toHaveBeenLastCalledWith(1);
+    github.offline = true;
+    expect(await (await fetchEpub(repo(), epub)).text()).toBe('PK a book');
+  });
+
+  it('open even when the phone has no room to keep them', async () => {
+    github.files.set(PATH, 'PK a book');
+    const epub = await listed();
+    const put = vi.spyOn(epubs, 'put').mockRejectedValue(new DOMException('Full', 'QuotaExceededError'));
+    expect(await (await fetchEpub(repo(), epub)).text()).toBe('PK a book');
+    put.mockRestore();
+  });
+
+  it("are dropped from the phone once they're gone from the vault", async () => {
+    github.files.set(PATH, 'PK a book');
+    await fetchEpub(repo(), await listed());
+    expect(await epubs.all()).toHaveLength(1);
+    github.files.delete(PATH);
+    await sync(repo());
+    expect(await epubs.all()).toHaveLength(0);
+  });
+
+  it("say what's wrong when the file isn't a book, and keep nothing", async () => {
+    github.files.set(PATH, 'version https://git-lfs.github.com/spec/v1\noid sha256:0');
+    await expect(fetchEpub(repo(), await listed())).rejects.toThrow(/Git LFS/);
+    github.files.set(PATH, 'Not a book file.');
+    await expect(fetchEpub(repo(), await listed())).rejects.toThrow(/isn't an EPUB/);
+    github.files.set(PATH, 'PK a book');
+    const epub = await listed();
+    github.offline = true;
+    await expect(fetchEpub(repo(), epub)).rejects.toThrow(/out of reach/);
+    expect(await epubs.all()).toHaveLength(0);
   });
 });
 
