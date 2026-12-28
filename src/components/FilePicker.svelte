@@ -1,20 +1,22 @@
 <script lang="ts">
-  import { epubName } from '../lib/epubs';
+  import { fileName, isPdf } from '../lib/book-files';
   import { app } from '../lib/state.svelte';
   import type { Book } from '../lib/types';
 
-  // For a book whose EPUB isn't named after it, or when the wrong file was matched.
+  // For a book whose file isn't named after it, or when the wrong file was matched.
   let { book, current, onclose }: { book: Book; current?: string; onclose: () => void } = $props();
 
   let dialog = $state<HTMLDialogElement>();
   let filter = $state('');
   $effect(() => dialog?.showModal());
 
-  const all = $derived([...(app.vault?.epubs ?? [])].sort((a, b) => epubName(a.path).localeCompare(epubName(b.path))));
+  const all = $derived([...(app.vault?.bookFiles ?? [])].sort((a, b) => fileName(a.path).localeCompare(fileName(b.path))));
   const shown = $derived(all.filter((e) => e.path.toLowerCase().includes(filter.trim().toLowerCase())));
 
+  const mixed = $derived(new Set(all.map((e) => isPdf(e.path))).size > 1);
+
   async function choose(path: string) {
-    await app.chooseEpub(book.slug, path);
+    await app.chooseFile(book.slug, path);
     dialog?.close();
   }
 </script>
@@ -30,7 +32,7 @@
     {/if}
     <ul class="rows">
       {#each shown as e (e.path)}
-        <li><button type="button" aria-current={e.path === current} onclick={() => choose(e.path)}>{epubName(e.path)}</button></li>
+        <li><button type="button" aria-current={e.path === current} onclick={() => choose(e.path)}>{fileName(e.path)}{#if mixed}{' '}<span class="meta">{isPdf(e.path) ? 'PDF' : 'EPUB'}</span>{/if}</button></li>
       {:else}
         <li class="meta">No file has that in its name.</li>
       {/each}

@@ -1,8 +1,9 @@
 // Everything the app keeps on the phone, in one IndexedDB database of its own.
 // Other apps on the same site keep theirs; "Forget this vault" deletes only this one.
 
+import type { PdfText } from '../pdf/words';
 import type { Passage } from './passages';
-import type { AppNote, EpubFile } from './types';
+import type { AppNote, BookFile } from './types';
 
 export const DB_NAME = 'library-app';
 const VERSION = 2;
@@ -20,7 +21,7 @@ export interface Prefs {
   theme: 'auto' | 'light' | 'dark';
   /** Slugs of read books the reader doesn't remember well enough to rate: left out of the rating run. */
   notRemembered?: string[];
-  /** The EPUB the reader chose for a book, by the book's slug: a path in the vault's raw/. */
+  /** The file the reader chose for a book, by the book's slug: a path in the vault's raw/. */
   epubs?: Record<string, string>;
   /** Text size in the reader, in pixels. */
   textSize?: number;
@@ -43,15 +44,17 @@ export interface SyncState {
   treeSha: string;
   syncedAt: string;
   files: { path: string; sha: string }[];
-  /** The EPUBs in raw/, listed but not fetched. Missing from syncs made before 0.4.0. */
-  epubs?: EpubFile[];
+  /** The EPUBs and PDFs in raw/, listed but not fetched. Missing from syncs made before 0.4.0. */
+  epubs?: BookFile[];
 }
 
-/** An EPUB kept on this phone since it was first opened. */
-export interface KeptEpub {
+/** A book kept on this phone since it was first opened. */
+export interface KeptBook {
   sha: string;
   path: string;
   file: Blob;
+  /** What was found in a PDF, so that it's looked through only once. */
+  pdf?: PdfText;
 }
 
 /** Where the reader is in a book, and the passages marked in it. Kept on this phone. */
@@ -65,6 +68,10 @@ export interface Reading {
   /** Who reads this book aloud, and how fast, if chosen for it. */
   narrator?: string;
   speed?: number;
+  /** The file it's a place in, as a book's file can be changed for another. */
+  file?: string;
+  /** A PDF with words in it, shown as its printed pages. `cfi` is then "#page-" and a number. */
+  asPages?: boolean;
 }
 
 export interface OutboxItem {
@@ -216,10 +223,11 @@ export const covers = {
   put: (value: CoverLookup) => write('covers', value),
 };
 
-export const epubs = {
-  get: (sha: string) => read<KeptEpub>('epubs', sha),
-  all: () => readAll<KeptEpub>('epubs'),
-  put: (value: KeptEpub) => write('epubs', value),
+/** This phone's copies of books. Their store was named when all of them were EPUBs. */
+export const copies = {
+  get: (sha: string) => read<KeptBook>('epubs', sha),
+  all: () => readAll<KeptBook>('epubs'),
+  put: (value: KeptBook) => write('epubs', value),
   delete: (sha: string) => remove('epubs', sha),
 };
 

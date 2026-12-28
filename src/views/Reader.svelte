@@ -11,26 +11,33 @@
   import PassageSheet from '../components/PassageSheet.svelte';
   import { bookStyles } from '../lib/book-styles';
   import { device } from '../lib/device';
+  import { isPdf } from '../lib/book-files';
   import { openEpub } from '../lib/epub';
   import { refOf } from '../lib/format';
   import { forClaude, passageNote, percent, tidy, whereIn, type Passage, type Place } from '../lib/passages';
   import { router } from '../lib/router.svelte';
   import { app, message } from '../lib/state.svelte';
-  import { reading } from '../lib/store';
+  import { copies, reading, type Reading } from '../lib/store';
   import { allowSound } from '../narrator/allow';
   import { isKept } from '../narrator/files';
   import { cannotListen, Listening } from '../narrator/listening.svelte';
   import { BookScript, pointIn, type Line } from '../narrator/script';
   import { MODEL, voiceOf } from '../narrator/voices';
+  import { openPdf, type PdfBook } from '../pdf/book';
 
   let { slug }: { slug: string } = $props();
 
   // App.svelte keys the reader on the slug. The book is read once: a sync while reading must not reopen it.
   const book = untrack(() => app.index?.book(slug));
-  const epub = book && app.epubOf(book);
+  const file = book && app.fileOf(book);
 
   let host = $state<HTMLElement>();
   let view = $state.raw<View>();
+  /** The book, if it's a PDF, and the page of it shown. */
+  let pdf = $state.raw<PdfBook>();
+  let page = $state(1);
+  /** The last page of it shown, as an iPad held sideways shows two. */
+  let lastPage = $state(1);
   let status = $state('Opening…');
   let failed = $state('');
   let place = $state.raw<Place>({ cfi: '', chapter: '', fraction: 0 });
@@ -48,8 +55,8 @@
 
   /** The narrator, while it's reading. */
   let listening = $state.raw<Listening>();
-  /** Who reads this book and how fast, if chosen for it. */
-  let choice = $state.raw<{ narrator?: string; speed?: number }>({});
+  /** Who reads this book and how fast, and whether a PDF is shown as its pages, if chosen for it. */
+  let choice = $state.raw<Pick<Reading, 'narrator' | 'speed' | 'asPages'>>({});
   const voice = $derived(voiceOf(choice.narrator ?? app.prefs.narrator));
   const speed = $derived(choice.speed ?? app.prefs.speed ?? 1);
   /** Whether the pages turn with the voice. Turning one away from it stops that, until the voice gets there. */
@@ -60,14 +67,18 @@
   /** Between a tap on Listen and the narrator's start: a second tap mustn't start a second voice. */
   let starting = false;
 
+  /** Tells an opening still under way that the book has been closed. */
+  let leave = () => {};
+
   onMount(() => {
     let closed = false;
+    leave = () => (closed = true);
     void open(() => closed);
     const dark = matchMedia('(prefers-color-scheme: dark)');
     dark.addEventListener('change', restyle);
     window.addEventListener('keydown', onkey);
     return () => {
-      closed = true;
+      leave();
       dark.removeEventListener('change', restyle);
       window.removeEventListener('keydown', onkey);
       app.listenNext = false; // Asked for in this book, not the next.
@@ -85,27 +96,44 @@
     }
     view?.remove();
     opened?.destroy();
-    view = undefined;
+    view = pdf = undefined;
   }
 
-  async function open(closed: () => boolean) {
+  /** Opens the book where it was left, or `at` an address in it. */
+  async function open(closed: () => boolean, at?: string) {
     failed = '';
     status = 'Opening…';
     try {
-      if (!book || !epub) throw new Error("There's no EPUB for this book in the vault's raw folder.");
-      const file = await app.openEpub(epub, (part) => (status = `Fetching the book from the vault… ${percent(part)}`));
+      if (!book || !file) throw new Error("There's no file for this book in the vault's raw folder.");
+      const copy = await app.fetchBook(file, (part) => (status = `Fetching the book from the vault… ${percent(part)}`));
       status = 'Opening…';
-      const opened = await openEpub(file);
       const saved = await reading.get(slug);
+      if (closed()) return;
+      const progress = (part: number) => {
+        status = `Finding the words in this PDF, once… ${percent(part)}`;
+        return !closed();
+      };
+      const opened = isPdf(file.path) ? await openPdf(copy.file, { known: copy.pdf, asPages: saved?.asPages, progress }) : await openEpub(copy.file);
       if (closed()) return opened.destroy();
+      if ('asPages' in opened) {
+        pdf = opened as PdfBook;
+        // A phone too full to keep this looks through the PDF again next time.
+        if (copy.pdf !== pdf.text) void copies.put({ ...copy, pdf: pdf.text }).catch(() => {});
+      }
       passages = saved?.passages ?? [];
-      choice = { narrator: saved?.narrator, speed: saved?.speed };
+      choice = { narrator: saved?.narrator, speed: saved?.speed, asPages: saved?.asPages };
       if (saved) mark = { cfi: saved.cfi, chapter: saved.chapter, fraction: saved.fraction };
       const next = document.createElement('foliate-view') as View;
       next.addEventListener('relocate', (e) => moved((e as CustomEvent<Location>).detail));
       next.addEventListener('load', (e) => watch((e as CustomEvent<{ doc: Document; index: number }>).detail));
-      next.addEventListener('create-overlay', () => passages.forEach((p) => void next.addAnnotation({ value: p.cfi })));
-      next.addEventListener('draw-annotation', (e) => (e as CustomEvent).detail.draw(Overlayer.highlight, { color: 'var(--accent)' }));
+      // Passages are places in the words, so a PDF's printed pages can't show them.
+      if (!pdf?.asPages) next.addEventListener('create-overlay', () => passages.forEach((p) => void next.addAnnotation({ value: p.cfi })));
+      next.addEventListener('draw-annotation', (e) => {
+        const { draw, annotation, range } = (e as CustomEvent<{ draw: (...how: unknown[]) => void; annotation: { value: string }; range: Range }>).detail;
+        // In a file that has since been replaced, other words may be there.
+        const bare = (text = '') => text.replace(/\s+/g, '');
+        if (bare(range.toString()) === bare(passages.find((p) => p.cfi === annotation.value)?.text)) draw(Overlayer.highlight, { color: 'var(--accent)' });
+      });
       next.addEventListener('show-annotation', (e) => {
         const passage = passages.find((p) => p.cfi === (e as CustomEvent<{ value: string }>).detail.value);
         if (passage) sheet = { name: 'passage', passage, saved: true };
@@ -127,10 +155,12 @@
         if ((e as CustomEvent<{ reason: string }>).detail.reason === 'snap') following = false; // A swipe.
       });
       next.renderer.setAttribute('margin', '12px');
+      if (pdf?.asPages) next.renderer.setAttribute('gap', '3%');
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) next.renderer.setAttribute('animated', '');
       restyle();
-      await next.init({ lastLocation: saved?.cfi || undefined });
-      // A saved place may not exist in a replaced file: go about as far in as it was.
+      // Another file for the same book has other places: go about as far in as it was.
+      const same = !saved?.file || saved.file === file.path;
+      await next.init({ lastLocation: at || (same && saved?.cfi) || (saved?.fraction ? { fraction: saved.fraction } : undefined) });
       if (!next.lastLocation) await next.goToFraction(saved?.fraction ?? 0);
       if (!next.lastLocation) throw new Error("The book's pages couldn't be shown.");
       status = '';
@@ -152,11 +182,16 @@
 
   function moved({ cfi, fraction, tocItem, range }: Location) {
     chapter = tocItem;
+    if (pdf && range) {
+      [page, lastPage] = pdf.pagesIn(range);
+      if (pdf.asPages) cfi = `#page-${page}`;
+      void pdf.showNear(range.startContainer.ownerDocument!, page);
+    }
     if (!heard) picked = null; // Marked where they were on the page before it moved.
     place = { cfi, fraction, chapter: tocItem?.label?.trim() ?? '' };
     if (left || listening) return;
     // The very words the voice stopped at, if they're on this page, rather than its first.
-    if (!isWithin(mark.cfi, range)) mark = place;
+    if (pdf?.asPages || !isWithin(mark.cfi, range)) mark = place;
     void keep();
   }
 
@@ -173,8 +208,21 @@
     }
   }
 
+  /** Shows a PDF as its printed pages, or as its words again, at the same page or `at` an address. */
+  async function show(asPages: boolean, at = `#page-${page}`) {
+    if (!pdf || pdf.asPages === asPages) return void view?.goTo(at);
+    choice = { ...choice, asPages: asPages || undefined };
+    // The place kept until now is an address in what was shown until now.
+    mark = { ...mark, cfi: '' };
+    await keep();
+    let left = false;
+    leave = () => (left = true);
+    close();
+    await open(() => left, at);
+  }
+
   function keep() {
-    return reading.put({ slug, ...mark, passages, ...choice });
+    return reading.put({ slug, ...mark, file: file?.path, passages, ...choice });
   }
 
   // --- The narrator --------------------------------------------------------------
@@ -195,6 +243,11 @@
   }
 
   async function startListening(downloading: boolean) {
+    if (pdf?.asPages) {
+      if (!pdf.text.parts) return app.say('This PDF is pictures of pages, with no words to read aloud.');
+      app.listenNext = true;
+      return void show(false);
+    }
     const shown = view;
     if (!shown || !book || listening) return;
     const why = cannotListen();
@@ -300,7 +353,9 @@
 
   function tapped(x: number) {
     if (sheet) return;
-    const across = x / window.innerWidth;
+    // Of what is on the screen, if the page has been pinched larger.
+    const { offsetLeft, width } = window.visualViewport ?? { offsetLeft: 0, width: window.innerWidth };
+    const across = (x - offsetLeft) / width;
     if (across < 0.3) turn('Left');
     else if (across > 0.7) turn('Right');
   }
@@ -342,7 +397,9 @@
   function go(target: string) {
     left = null;
     following = false;
-    void view?.goTo(target);
+    // Passages are places in the words.
+    if (pdf?.asPages && target.startsWith('epubcfi')) void show(false, target);
+    else void view?.goTo(target);
   }
 
   function letGo() {
@@ -392,12 +449,12 @@
     {#if failed}
       <div class="reader-status" role="alert">
         <p class="body">{failed}</p>
-        {#if epub}<button class="lib-btn" onclick={() => open(() => false)}>Try again</button>{/if}
+        {#if file}<button class="lib-btn" onclick={() => open(() => false)}>Try again</button>{/if}
       </div>
     {:else if status}
       <div class="reader-status" role="status"><p class="body">{status}</p></div>
     {:else if view && !heard}
-      <PageTouch {view} chosen={!!picked} onchoose={chose} ontap={tapped} />
+      <PageTouch {view} chosen={!!picked} printed={pdf?.asPages} onchoose={chose} ontap={tapped} />
     {/if}
   </div>
 
@@ -427,7 +484,7 @@
       {#if left}
         <button class="lib-btn" onclick={() => go(left!.cfi)}>Back to your page</button>
       {:else}
-        <p class="where meta clip" data-testid="where">{whereIn(place)}</p>
+        <p class="where meta clip" data-testid="where">{pdf?.asPages ? `${lastPage > page ? `Pages ${page} and ${lastPage}` : `Page ${page}`} of ${pdf.text.pages.length}` : whereIn(place)}</p>
       {/if}
       <button class="ibtn" onclick={() => turn('Right')} aria-label="Next page"><Icon name="next" /></button>
     {/if}
@@ -435,7 +492,7 @@
 </div>
 
 {#if sheet?.name === 'contents' && view}
-  <ContentsSheet toc={view.book.toc ?? []} current={chapter} {passages} ongo={go} onclose={() => (sheet = null)} />
+  <ContentsSheet toc={view.book.toc ?? []} current={chapter} {passages} {pdf} {page} ongo={go} onshow={(asPages) => show(asPages)} onclose={() => (sheet = null)} />
 {:else if sheet?.name === 'listen'}
   <ListenSheet voice={voice.id} {speed} onvoice={(narrator) => choose({ narrator })} onspeed={(speed) => choose({ speed })} onstart={sheet.start ? () => listen(true) : undefined} onclose={() => (sheet = null)} />
 {:else if sheet?.name === 'passage'}

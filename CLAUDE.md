@@ -4,8 +4,8 @@ A phone and iPad app for the reader's Obsidian reading vault, **obsidian_books**
 on GitHub as the private `book_brain` repository and looked after by Claude.
 The app reads the vault from GitHub with a fine-grained token kept on the
 device. It shows the shelves (desk, to read, read with 1–10 ratings, passed),
-the scout's picks, a barcode scanner, and a reader for the EPUBs in the
-vault's `raw/` folder, with a narrator that reads them aloud. Each action becomes a short note in the vault's `inbox/`,
+the scout's picks, a barcode scanner, and a reader for the EPUBs and PDFs
+in the vault's `raw/` folder, with a narrator that reads them aloud. Each action becomes a short note in the vault's `inbox/`,
 for Claude to file. The app has no recommender of its own and never edits the
 wiki.
 
@@ -56,7 +56,7 @@ Where this file says "phone", it means either.
   `parseFeed` keeps out of the author, as `feed.sh` does.
 - The app reads only `wiki/currently-reading/`, `wiki/to-be-read/`,
   `wiki/shelved/`, `feed/latest.md`, `dismissed.csv` and `inbox/`, and lists the
-  EPUBs in `raw/`. It fetches an EPUB only when the reader opens that book, then
+  EPUBs and PDFs in `raw/`. It fetches one only when the reader opens that book, then
   keeps a copy on the phone. It fetches nothing else in `raw/`.
 - A saved passage is an ordinary `note`: the words as a quotation, the thought
   below, and the chapter and percentage in `progress`. The highlight and the place
@@ -85,6 +85,11 @@ Where this file says "phone", it means either.
   `ipad.py` open a hostile page to check. foliate-js is pinned to an exact version
   for this. In Safari the lock also keeps the app from hearing taps in the page: never
   loosen it for that. `src/components/PageTouch.svelte` hears them from above.
+- A PDF is read by Mozilla's pdf.js, pinned to an exact version, and only in the worker
+  `src/pdf/pdf-worker.ts`: no storage, and no network but this site. Plain words, boxes
+  and finished pictures come out of it, and `src/pdf/book.ts` writes the pages from
+  those. Never show a page, a link or a font that comes from the PDF itself.
+  `tests/e2e/pdf.py` checks this.
 - The narrator's code is other people's. It runs only in the worker
   `src/narrator/worker.ts`, with no storage, under a policy from `src/sw.js` that
   lets it connect to this site alone. The page downloads the voice's files, from
@@ -118,6 +123,7 @@ npm run tokens                               # design/tokens.json -> src/styles/
 BASE_PATH=/library/ npm run build            # production build in dist/
 python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/README.md
 python3 tests/e2e/reader.py /tmp/shots       # the reader's; they can all run at once
+python3 tests/e2e/pdf.py /tmp/shots          # PDFs
 python3 tests/e2e/listening.py /tmp/shots    # the narrator's
 python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's engine
 ```
@@ -127,12 +133,12 @@ python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's
 - `src/lib/github.ts`: the REST client (tree, blobs, create and delete files).
 - `src/lib/sync.ts`: syncing, the outbox of unsent notes, and taking notes back.
 - `src/lib/store.ts`: IndexedDB (settings, preferences, cached files, outbox,
-  cover and title lookups, EPUB copies, places and passages).
+  cover and title lookups, copies of books, places and passages).
 - `src/lib/vault.ts`: builds the vault from its files and finds a book across
   shelves, the feed and the dismissed list.
 - `src/lib/parse.ts`, `frontmatter.ts`: book pages, the feed and
   `dismissed.csv`. `src/lib/notes.ts`: the note format.
-- `src/lib/epubs.ts`: which file in `raw/` is which book. `epub.ts`: opens one
+- `src/lib/book-files.ts`: which file in `raw/` is which book. `epub.ts`: opens one
   safely with foliate-js. `passages.ts`: a passage as a note and as text for
   Claude. `book-styles.ts`: how pages look.
 - `src/lib/openlibrary.ts`, `scanner.ts`, `isbn.ts`: lookups and barcodes.
@@ -143,10 +149,13 @@ python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's
   `src/lib/views.ts`: what the screens derive from the vault.
 - `src/components/`: BookCover, Spine, Shelf, RatingControl, WaitingChips,
   ActionSheet, NavBar, Icon, NarratorChoice, and the reader's PassageSheet,
-  ContentsSheet, ListenSheet, EpubPicker and PageTouch.
+  ContentsSheet, ListenSheet, FilePicker and PageTouch.
 - `src/views/`: Home (the Library screen), Shelves, BookPage, RateRun (Rate
   older reads), Reader (loaded only when a book is opened), Scout, Scan and
   Settings.
+- `src/pdf/`: PDFs. `words.ts`: from letters on paper to paragraphs, headings, notes and
+  chapters (raise `LOOKED` when that changes). `pdf-worker.ts`: runs pdf.js. `book.ts`: a
+  PDF as a book for foliate-js, as words or as printed pages.
 - `src/narrator/`: reading aloud (`docs/narrator.md`). `voices.ts`: who can read, and
   the model's files. `script.ts`, `text.ts` and `numbers.ts`: a book as lines to say.
   `worker.ts`: makes the speech. `stream.ts`: one endless sound, as `webm.ts` (Opus, in

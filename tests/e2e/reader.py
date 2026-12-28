@@ -96,7 +96,7 @@ try:
 
         def open_book(slug):
             page.goto(f"{URL}#/book/{slug}")
-            page.click("[data-testid=epub] a:has-text('Open the book')")
+            page.click("[data-testid=book-file] a:has-text('Open the book')")
 
         page.goto(URL)
         page.fill("input[placeholder='owner/vault']", f"{OWNER}/{REPO}")
@@ -106,14 +106,14 @@ try:
 
         # --- Finding the book --------------------------------------------------
         page.goto(URL + "#/book/bleak-house-charles-dickens")
-        card = page.locator("[data-testid=epub]")
+        card = page.locator("[data-testid=book-file]")
         card.wait_for()
         check("a book page offers its EPUB, found by the file's name", "Open the book" in card.inner_text() and "EPUB, 0.1 MB" in card.inner_text(), card.inner_text().replace("\n", " "))
         check("a sync lists the EPUBs without fetching any", fetched(BLEAK) + fetched(WAVES) + fetched(MIDDLE) == 0)
         page.screenshot(path=str(SHOTS / "r1-book-page.png"))
 
         # --- Reading -----------------------------------------------------------
-        page.click("[data-testid=epub] a")
+        page.click("[data-testid=book-file] a")
         page.wait_for_selector("[data-testid=where]")
         settled()
         check("the book opens at its beginning, with no nav over it", leaf().locator("h1").inner_text() == "The First Lamp" and page.locator(".lib-nav").count() == 0 and where().startswith("The First Lamp"), where())
@@ -228,12 +228,12 @@ try:
         chips = page.locator("[data-testid=waiting]").all_inner_texts()
         page.screenshot(path=str(SHOTS / "r8-book-page-after.png"))
         state["offline_github"] = True; ctx.set_offline(True)
-        page.click("[data-testid=epub] a")
+        page.click("[data-testid=book-file] a")
         page.wait_for_selector("[data-testid=where]"); settled()
         for _ in range(3): page.click("[aria-label='Next page']"); settled()
         place = where()
         page.go_back(); card.wait_for()
-        page.click("[data-testid=epub] a")
+        page.click("[data-testid=book-file] a")
         page.wait_for_selector("[data-testid=where]"); settled()
         check("offline, the book opens from the phone where you left it", where() == place and fetched(BLEAK) == 1, f"{place} -> {where()}")
         page.click("[aria-label='Contents and text size']")
@@ -250,7 +250,7 @@ try:
 
         # --- Books that can't be opened, and choosing a file ------------------------
         page.goto(URL + "#/book/the-waves-virginia-woolf")
-        page.click("[data-testid=epub] a:has-text('Open the book')")
+        page.click("[data-testid=book-file] a:has-text('Open the book')")
         page.wait_for_selector(".reader-status[role=alert]")
         check("offline, a book not on the phone says why it can't open", "out of reach" in page.locator(".reader-status").inner_text())
         ctx.set_offline(False); state["offline_github"] = False
@@ -258,11 +258,11 @@ try:
         page.wait_for_selector(".reader-status >> text=locked")
         check("a locked EPUB says so", "locked by the shop or library" in page.locator(".reader-status").inner_text())
         page.goto(URL + "#/book/middlemarch-george-eliot")
-        page.click("button:has-text('Choose its EPUB')")
+        page.click("button:has-text('Choose its file')")
         page.wait_for_selector("dialog >> text=scan0042")
         page.screenshot(path=str(SHOTS / "r9-picker.png"))
         page.click("dialog button:has-text('scan0042')")
-        page.click("[data-testid=epub] a:has-text('Open the book')")
+        page.click("[data-testid=book-file] a:has-text('Open the book')")
         page.wait_for_selector("[data-testid=where]")
         check("a file whose name doesn't match can be chosen", fetched(MIDDLE) == 1)
         page.click("[aria-label='Close the book']")

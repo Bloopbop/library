@@ -7,7 +7,8 @@
   import { parseRepo } from '../lib/github';
   import { percent } from '../lib/passages';
   import { app, message } from '../lib/state.svelte';
-  import { epubs, type Prefs } from '../lib/store';
+  import { isPdf } from '../lib/book-files';
+  import { copies, type Prefs } from '../lib/store';
   import NarratorChoice from '../components/NarratorChoice.svelte';
   import { isKept, removeFiles } from '../narrator/files';
   import { describe, forClaude, lastListened } from '../narrator/last';
@@ -27,14 +28,16 @@
   let checks = $state.raw<CheckResult[]>([]);
   let confirmForget = $state(false);
 
+  const pdfs = $derived((app.vault?.bookFiles ?? []).filter((f) => isPdf(f.path)).length);
+  const epubs = $derived((app.vault?.bookFiles.length ?? 0) - pdfs);
   let kept = $state.raw({ count: 0, bytes: 0 });
   async function countKept() {
-    const all = await epubs.all();
+    const all = await copies.all();
     kept = { count: all.length, bytes: all.reduce((sum, e) => sum + e.file.size, 0) };
   }
   void countKept();
   async function removeKept() {
-    for (const { sha } of await epubs.all()) await epubs.delete(sha);
+    for (const { sha } of await copies.all()) await copies.delete(sha);
     await countKept();
   }
 
@@ -221,10 +224,10 @@
 
   <section class="card block-card" data-testid="books-card">
     <h2 class="label">Books to read here</h2>
-    {#if app.vault?.epubs.length}
-      <p class="body">{plural(app.vault.epubs.length, 'EPUB')} in the vault's raw folder.</p>
+    {#if app.vault?.bookFiles.length}
+      <p class="body">{[plural(epubs, 'EPUB'), plural(pdfs, 'PDF')].filter((n) => !n.startsWith('0')).join(' and ')} in the vault's raw folder.</p>
     {:else}
-      <p class="meta">None yet. Add an EPUB to the vault's raw folder, and its book page gets an Open the book button.</p>
+      <p class="meta">None yet. Add an EPUB or a PDF to the vault's raw folder, and its book page gets an Open the book button.</p>
     {/if}
     {#if kept.count}
       <p class="meta">{plural(kept.count, 'book')} kept on this {device}, {megabytes(kept.bytes)}. Removing the copies keeps your place and passages.</p>
@@ -235,7 +238,7 @@
   <section class="card block-card" data-testid="narrator-card">
     <h2 class="label">Listening</h2>
     <p class="meta">
-      Reads your EPUBs aloud, with the screen off too. While you listen, you can choose another narrator or speed for that book.
+      Reads your books aloud, with the screen off too. While you listen, you can choose another narrator or speed for that book.
       {narratorKept ? `On this ${device}, ${megabytes(MODEL_BYTES)}.` : `The first time, it downloads ${megabytes(MODEL_BYTES)}, so use Wi-Fi.`}
     </p>
     <NarratorChoice voice={voice.id} {speed} onvoice={chooseNarrator} onspeed={chooseSpeed} />

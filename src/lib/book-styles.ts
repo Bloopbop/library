@@ -16,7 +16,7 @@ export function bookStyles(textSize = DEFAULT_TEXT_SIZE): [string, string] {
     body * { background-color: transparent !important; color: inherit !important; }
     a:any-link { color: ${token('ink-accent')} !important; }
     /* Line drawings are often see-through, and black. */
-    img { background-color: ${token('blush-50')} !important; }
+    img:not([data-of]) { background-color: ${token('blush-50')} !important; }
     ::selection { background-color: ${token('accent')}; color: ${token('on-accent')}; }
     p, li, blockquote, dd { line-height: 1.5 !important; }
     pre { white-space: pre-wrap !important; }
