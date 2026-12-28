@@ -12,6 +12,8 @@ every CI run.
 
 ## Waiting
 
+- **The full-cast trial**, for the owner to run on a Mac and listen to:
+  `tools/full-cast-trial.py`. It has only been run with a stand-in voice.
 - **Reading and listening.** `docs/requirements.md` is a draft for the owner to
   review. Two answers under "Still to decide" are the owner's.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested

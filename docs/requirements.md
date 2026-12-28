@@ -15,7 +15,8 @@ have or can borrow.
 - **Everything is free.** No paid voices and no paid calls to Claude. A feature
   that can't be free isn't built.
 - **EPUBs live where Claude can read them.**
-- **Full-cast books are made on a Mac**, then played on the phone.
+- **Full-cast books are made on a Mac** with Apple silicon, then played on the
+  phone.
 - **Conversation inside the app comes later**, and only if it can be free. Until
   then the reader pastes a passage into Claude, or asks Claude with the context.
 - **Open source first.** Use or learn from existing projects before writing
@@ -142,8 +143,10 @@ phone (R2, R5).
 
 ## Order of work
 
-1. **Full-cast trial on the Mac:** one chapter of one book, to judge the voices and
-   the casting before anything is built around them.
+1. **Full-cast trial on the Mac:** `tools/full-cast-trial.py` reads one scene with
+   a full cast and again with one narrator, using the voices kenkui uses. If it is
+   worth listening to, the next trial is one chapter of the owner's own EPUB in
+   kenkui.
 2. **Reader and passages:** open an EPUB, highlight, save to the vault, Copy for
    Claude.
 3. **Playing audiobook files**, including finished full-cast books, and saving the
@@ -154,8 +157,7 @@ phone (R2, R5).
 
 ## Still to decide
 
-- Whether at least one of the Macs has Apple silicon. If not, the full cast needs
-  a different tool.
+- Whether the full cast is worth listening to, after the trial.
 - Exactly where EPUBs live. The vault's `raw/` is suggested: the vault is private,
   Claude already works in it, and the app already has access to it.
 
