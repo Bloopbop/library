@@ -2,7 +2,7 @@ import { toIsbn13 } from './isbn';
 import { parseNote } from './notes';
 import { parseBook, parseDismissed, parseFeed, resolveLinks } from './parse';
 import { authorKey, bookSlug, compact, slugify, titleKey } from './slug';
-import type { AppNote, Book, BookRef, Dismissal, EpubFile, FeedEntry, Shelf, Vault } from './types';
+import type { AppNote, Book, BookRef, Dismissal, BookFile, FeedEntry, Shelf, Vault } from './types';
 
 export const FEED_PATH = 'feed/latest.md';
 export const DISMISSED_PATH = 'dismissed.csv';
@@ -22,9 +22,9 @@ export interface VaultFile {
   text: string;
 }
 
-export function buildVault(files: VaultFile[], meta: { branch: string; treeSha: string; syncedAt: string; epubs?: EpubFile[] }): Vault {
-  const { branch, treeSha, syncedAt, epubs = [] } = meta;
-  const vault: Vault = { branch, treeSha, syncedAt, epubs, books: [], feed: [], dismissed: [], inbox: [], problems: [] };
+export function buildVault(files: VaultFile[], meta: { branch: string; treeSha: string; syncedAt: string; epubs?: BookFile[] }): Vault {
+  const { branch, treeSha, syncedAt, epubs: bookFiles = [] } = meta;
+  const vault: Vault = { branch, treeSha, syncedAt, bookFiles, books: [], feed: [], dismissed: [], inbox: [], problems: [] };
   for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
     try {
       const shelf = SHELF_PATH.exec(file.path);

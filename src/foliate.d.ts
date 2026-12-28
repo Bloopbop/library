@@ -19,6 +19,11 @@ declare module 'foliate-js/epub.js' {
     sections: Section[];
     transformTarget?: EventTarget;
     isExternal?(href: string): boolean;
+    /** Where an address in the book leads. */
+    resolveHref?(href: string): { index: number; anchor(doc: Document): Element | null } | null;
+    /** The same, for the contents: the section's id, and the id of an element in it. */
+    splitTOCHref?(href: string): string[];
+    getTOCFragment?(doc: Document, id: string): Element | null;
     destroy(): void;
   }
   export class EPUB {
@@ -92,7 +97,7 @@ declare module 'foliate-js/view.js' {
     };
     open(book: EpubBook): Promise<void>;
     close(): void;
-    init(options: { lastLocation?: string }): Promise<void>;
+    init(options: { lastLocation?: string | { fraction: number } }): Promise<void>;
     goTo(target: string): Promise<unknown>;
     goToFraction(fraction: number): Promise<void>;
     goLeft(): Promise<void>;

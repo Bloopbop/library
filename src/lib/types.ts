@@ -95,13 +95,13 @@ export interface Vault {
   feed: FeedEntry[];
   dismissed: Dismissal[];
   inbox: InboxFile[];
-  epubs: EpubFile[];
+  bookFiles: BookFile[];
   /** Files that couldn't be read, with the reason. */
   problems: string[];
 }
 
-/** An EPUB in the vault's raw/ folder. Listed at each sync, fetched only when the reader opens it. */
-export interface EpubFile {
+/** An EPUB or a PDF in the vault's raw/ folder. Listed at each sync, fetched only when the reader opens it. */
+export interface BookFile {
   path: string;
   sha: string;
   size: number;

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
-import { DB_NAME, epubs, outbox, reading, settings } from './store';
+import { DB_NAME, copies, outbox, reading, settings } from './store';
 
 it('keeps the token and unsent notes when a phone updates from the version before books', async () => {
   await new Promise<void>((resolve) => {
@@ -24,7 +24,7 @@ it('keeps the token and unsent notes when a phone updates from the version befor
   });
   expect(await settings.get()).toMatchObject({ token: 'test-token' });
   expect(await outbox.all()).toHaveLength(1);
-  expect(await epubs.all()).toEqual([]);
+  expect(await copies.all()).toEqual([]);
   await reading.put({ slug: 'a', cfi: 'epubcfi(/6/2)', chapter: '', fraction: 0, passages: [] });
   expect(await reading.get('a')).toMatchObject({ cfi: 'epubcfi(/6/2)' });
 });

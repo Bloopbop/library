@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { notePath, parseNote } from './notes';
-import { epubs, forgetAll, outbox } from './store';
-import { fetchEpub, flush, loadCached, queue, sync, takeBack } from './sync';
+import { copies, forgetAll, outbox } from './store';
+import { fetchBook, flush, loadCached, queue, sync, takeBack } from './sync';
 import { FakeGitHub, gitSha, sampleVault } from './testing/fake-github';
 import type { AppNote } from './types';
 
@@ -57,12 +57,12 @@ describe('syncing the vault', () => {
 
 describe('books in raw/', () => {
   const PATH = 'raw/bleak-house-charles-dickens.epub';
-  const listed = async () => (await sync(repo())).epubs.find((e) => e.path === PATH)!;
+  const listed = async () => (await sync(repo())).bookFiles.find((e) => e.path === PATH)!;
 
   it('are listed by a sync and in the cache, but not fetched', async () => {
     github.files.set(PATH, 'PK a book');
     expect(await listed()).toEqual({ path: PATH, sha: gitSha('PK a book'), size: 9 });
-    expect((await loadCached())?.epubs.map((e) => e.path)).toContain(PATH);
+    expect((await loadCached())?.bookFiles.map((e) => e.path)).toContain(PATH);
     expect(github.calls.some((c) => c.path.endsWith(gitSha('PK a book')))).toBe(false);
   });
 
@@ -70,46 +70,46 @@ describe('books in raw/', () => {
     github.files.set('raw/Emma.epub/mimetype', 'application/epub+zip');
     const vault = await sync(repo());
     expect(vault.problems).toEqual([expect.stringMatching(/^Emma\.epub, in the raw folder, is itself a folder/)]);
-    expect(vault.epubs.some((e) => e.path.includes('Emma'))).toBe(false);
+    expect(vault.bookFiles.some((e) => e.path.includes('Emma'))).toBe(false);
   });
 
   it('are fetched once, then opened from the phone', async () => {
     github.files.set(PATH, 'PK a book');
     const epub = await listed();
     const progress = vi.fn();
-    expect(await (await fetchEpub(repo(), epub, progress)).text()).toBe('PK a book');
+    expect(await (await fetchBook(repo(), epub, progress)).file.text()).toBe('PK a book');
     expect(progress).toHaveBeenLastCalledWith(1);
     github.offline = true;
-    expect(await (await fetchEpub(repo(), epub)).text()).toBe('PK a book');
+    expect(await (await fetchBook(repo(), epub)).file.text()).toBe('PK a book');
   });
 
   it('open even when the phone has no room to keep them', async () => {
     github.files.set(PATH, 'PK a book');
     const epub = await listed();
-    const put = vi.spyOn(epubs, 'put').mockRejectedValue(new DOMException('Full', 'QuotaExceededError'));
-    expect(await (await fetchEpub(repo(), epub)).text()).toBe('PK a book');
+    const put = vi.spyOn(copies, 'put').mockRejectedValue(new DOMException('Full', 'QuotaExceededError'));
+    expect(await (await fetchBook(repo(), epub)).file.text()).toBe('PK a book');
     put.mockRestore();
   });
 
   it("are dropped from the phone once they're gone from the vault", async () => {
     github.files.set(PATH, 'PK a book');
-    await fetchEpub(repo(), await listed());
-    expect(await epubs.all()).toHaveLength(1);
+    await fetchBook(repo(), await listed());
+    expect(await copies.all()).toHaveLength(1);
     github.files.delete(PATH);
     await sync(repo());
-    expect(await epubs.all()).toHaveLength(0);
+    expect(await copies.all()).toHaveLength(0);
   });
 
   it("say what's wrong when the file isn't a book, and keep nothing", async () => {
     github.files.set(PATH, 'version https://git-lfs.github.com/spec/v1\noid sha256:0');
-    await expect(fetchEpub(repo(), await listed())).rejects.toThrow(/Git LFS/);
+    await expect(fetchBook(repo(), await listed())).rejects.toThrow(/Git LFS/);
     github.files.set(PATH, 'Not a book file.');
-    await expect(fetchEpub(repo(), await listed())).rejects.toThrow(/isn't an EPUB/);
+    await expect(fetchBook(repo(), await listed())).rejects.toThrow(/isn't an EPUB/);
     github.files.set(PATH, 'PK a book');
     const epub = await listed();
     github.offline = true;
-    await expect(fetchEpub(repo(), epub)).rejects.toThrow(/out of reach/);
-    expect(await epubs.all()).toHaveLength(0);
+    await expect(fetchBook(repo(), epub)).rejects.toThrow(/out of reach/);
+    expect(await copies.all()).toHaveLength(0);
   });
 });
 

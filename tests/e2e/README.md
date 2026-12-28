@@ -1,11 +1,11 @@
 # Browser tests
 
-Four scripts test the built app with Playwright for Python. Three use Chrome, on a
+Five scripts test the built app with Playwright for Python. Four use Chrome, on a
 360 × 780 screen like the Galaxy S24's: `companion.py` for the shelves, notes and
-scanner, `reader.py` for reading books, and
+scanner, `reader.py` for reading books, `pdf.py` for PDFs, and
 `listening.py` for the narrator. `ipad.py` does the reading and listening again in
 WebKit, Safari's engine, on an 820 × 1180 screen like the iPad A16's. `harness.py` is what they share, and
-`sample_epub.py` makes the reader's books, every word of them made up.
+`sample_epub.py` and `sample_pdf.py` make the reader's books, every word of them made up.
 
 They stand in for GitHub with an in-memory copy of `tests/sample-vault`, a small
 vault written by hand. `companion.py` also stands in for Open Library with
@@ -16,14 +16,15 @@ barcode reader with a scripted one. Nothing reaches a real vault or service.
 pip install playwright        # once; add --break-system-packages where pip asks
 python3 tests/e2e/companion.py /tmp/shots              # screenshots go in the folder named
 python3 tests/e2e/reader.py /tmp/shots                 # they can all run at the same time
+python3 tests/e2e/pdf.py /tmp/shots
 python3 tests/e2e/listening.py /tmp/shots
 python3 tests/e2e/ipad.py /tmp/shots
 python3 tests/e2e/companion.py /tmp/shots /tmp/dist    # optional: where to put the build
 ```
 
 Run them from the repository root. Each builds the app with the `/library/` base,
-serves it with `vite preview` (ports 4201 to 4206), and prints one PASS or FAIL
-line per check (101, 36, 42 and 27), saving screenshots of each screen. Each exits non-zero
+serves it with `vite preview` (ports 4201 to 4207), and prints one PASS or FAIL
+line per check (companion 101, reader 36, pdf 36, listening 44, ipad 36), saving screenshots of each screen. Each exits non-zero
 if any check fails. They use Google Chrome at `CHROME_PATH`, or `/usr/bin/google-chrome`, or else
 Playwright's own Chromium (`python3 -m playwright install chromium`). `ipad.py` needs
 Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
@@ -60,6 +61,16 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 - locked books, books out of reach, and removing the copies on the phone
 - starting the installed app and opening a book with the site shut down
 
+`pdf.py` covers:
+- words mended and joined over the page, without running titles, page numbers or tags
+  that would run; notes set apart, pictures in place, and passages
+- the printed pages, going to one by its number, and drawing only those near it
+- a scan, which has no words to read aloud; a PDF with a password; a book that comes
+  as both kinds of file
+- a PDF that tries to run code and reach the network; the worker that reads PDFs finding
+  no storage and connecting to nothing but this site
+- looking through a PDF only once, and opening one with the site shut down
+
 `listening.py` covers:
 - the narrator's own code finding no storage and connecting to nothing but this site,
   and refusing a file that isn't the one expected
@@ -71,6 +82,7 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
   before the voice starts leaving none
 - the screen off: the sound neither stops nor ends
 - keeping the place, an error part way, and the end of the book
+- a PDF, from the printed page shown
 - how the last listening went, even one cut off, and copying it
 - starting the narrator with the site shut down
 
@@ -81,6 +93,7 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 - taps, swipes, holding a word, dragging an end, dragging with a trackpad, links and
   highlights, and the note a passage makes
 - two pages side by side when held sideways
+- a PDF as words and as printed pages, one or two at a time, and looking closer
 - the narrator in AAC, in the player started by the tap; the screen off; Pause;
   another narrator and speed
 

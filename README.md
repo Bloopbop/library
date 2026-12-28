@@ -4,8 +4,8 @@ A phone and iPad app for **obsidian_books**, an Obsidian reading vault kept on G
 (the `book_brain` repository) and looked after by Claude. It shows the vault as
 a bookcase: the books on the desk, the to-read shelf, the read shelf as spines
 with your 1–10 ratings, the scout's picks and the ones you passed on. A barcode
-scanner adds books from the shop or the shelf. Books whose EPUB is in the vault's
-`raw/` folder open in the app, where you can save passages or have the book read
+scanner adds books from the shop or the shelf. Books whose EPUB or PDF is in the
+vault's `raw/` folder open in the app, where you can save passages or have the book read
 aloud.
 
 The app has no recommender of its own and never edits the wiki. Every action
@@ -23,11 +23,11 @@ nothing to run: GitHub Pages hosts it and GitHub holds the vault.
 
 ## Reading a book
 
-Put an unlocked EPUB (one without a shop's or library's copy protection) in the
+Put an unlocked EPUB or PDF (one without a shop's or library's copy protection) in the
 vault's `raw/` folder, sync, and its book page gets *Open the book*. The app
 finds the file by its name: the title, with or without the author, or the book's
 slug. If it can't tell, choose the file on the book page. GitHub takes files up to
-100 MB. PDFs don't open yet.
+100 MB. When a book is there as both, the EPUB opens: it was made to fit any screen.
 
 Apple Books: a book you didn't buy from Apple's store can be dragged out of it on a Mac.
 If what lands is a folder rather than a file, zip it into one EPUB first; the app says
@@ -40,8 +40,18 @@ so when it finds one. Books bought from the store are locked and can't be opened
   request not to give away what comes next.
 - The contents button has the chapters, your passages and the text size.
 
+A PDF opens as words that fit the screen, without the title and number at the top and
+bottom of every page, so it can be marked and heard like any other book. The contents
+button also shows it as *Printed pages*: on an iPad or phone, look closer with two
+fingers. Now and then a table or an odd layout comes out muddled as words, and the
+printed page has it right. A PDF that is only pictures of pages, as scans often are,
+opens as those pages and can't be read aloud.
+
 Places, highlights and copies stay on the phone. Books are shown with
-[foliate-js](https://github.com/johnfactotum/foliate-js) (MIT licence).
+[foliate-js](https://github.com/johnfactotum/foliate-js) (MIT licence), and PDFs are read
+with Mozilla's [pdf.js](https://github.com/mozilla/pdf.js) (Apache 2.0). The site's
+[licences.txt](https://bloopbop.github.io/library/licences.txt) has the terms of both, and of the fonts that come with
+pdf.js.
 
 ## Listening to a book
 
@@ -88,7 +98,7 @@ phone: nothing of the book is sent anywhere.
   Library. Covers load from Open Library's cover service.
 - The app reads only the files it shows (`wiki/currently-reading/`,
   `wiki/to-be-read/`, `wiki/shelved/`, `feed/latest.md`, `dismissed.csv`,
-  `inbox/`) and the names of the EPUBs in `raw/`. It fetches an EPUB only when
+  `inbox/`) and the names of the EPUBs and PDFs in `raw/`. It fetches one only when
   you open that book, and nothing else in `raw/`.
 - Nothing inside a book can run or reach the internet from the app.
 - The narrator is downloaded from Hugging Face, the first time you listen. Its code

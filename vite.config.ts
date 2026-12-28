@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { env } from 'node:process';
 import { defaultClientConditions, defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
@@ -87,6 +87,28 @@ function measureOnlyWhatIsThere(): Plugin {
   };
 }
 
+/**
+ * Writes licences.txt beside the app: the terms of the code it's built on, and of the
+ * fonts and picture decoders that come with pdf.js, which ask to travel with them.
+ */
+function licences(): Plugin {
+  return {
+    name: 'library-licences',
+    apply: 'build',
+    generateBundle() {
+      const { dependencies } = JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> };
+      const texts = Object.keys(dependencies).flatMap((name) => {
+        const from = `node_modules/${name}`;
+        const { license, homepage = '' } = JSON.parse(readFileSync(`${from}/package.json`, 'utf8')) as { license: string; homepage?: string };
+        const files = [from, `${from}/standard_fonts`, `${from}/wasm`].filter(existsSync).flatMap((folder) =>
+          readdirSync(folder).filter((file) => /^licen[cs]e/i.test(file)).map((file) => `${folder}/${file}`));
+        return [`${name}: ${license} ${homepage}`, ...files.map((file) => `${file.slice('node_modules/'.length)}\n\n${readFileSync(file, 'utf8').trim()}`)];
+      });
+      this.emitFile({ type: 'asset', fileName: 'licences.txt', source: texts.join(`\n\n${'-'.repeat(72)}\n\n`) });
+    },
+  };
+}
+
 export default defineConfig({
   base,
   // Served as it is in development too, so the change above always applies.
@@ -100,7 +122,7 @@ export default defineConfig({
   resolve: { conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions] },
   worker: {
     format: 'es',
-    rolldownOptions: { output: { entryFileNames: 'narrator/[name]-[hash].js', chunkFileNames: 'narrator/[name]-[hash].js', assetFileNames: 'narrator/[name]-[hash][extname]' } },
+    rolldownOptions: { output: { entryFileNames: 'workers/[name]-[hash].js', chunkFileNames: 'workers/[name]-[hash].js', assetFileNames: 'workers/[name]-[hash][extname]' } },
   },
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [
@@ -108,6 +130,7 @@ export default defineConfig({
     contentSecurityPolicy(),
     noScriptsInBooks(),
     measureOnlyWhatIsThere(),
+    licences(),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',
@@ -132,9 +155,9 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        // With the narrator's code, so a book can be read aloud offline too. The model
-        // itself is downloaded when it's first wanted: src/narrator/files.ts.
-        globPatterns: ['**/*.{js,mjs,wasm,npy,css,html,svg,png,woff2}'],
+        // With the code of the narrator and of the PDF reader, so both work offline too. The
+        // narrator's model is downloaded when it's first wanted: src/narrator/files.ts.
+        globPatterns: ['**/*.{js,mjs,wasm,npy,css,html,svg,png,woff2,pfb,ttf}'],
         maximumFileSizeToCacheInBytes: 20_000_000,
         // Parts of foliate-js for formats and features the app doesn't use.
         globIgnores: ['**/{mobi,fb2,comic-book,fflate,search,tts}-*.js'],

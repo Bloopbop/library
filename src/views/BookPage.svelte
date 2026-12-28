@@ -1,14 +1,15 @@
 <script lang="ts">
   import BookCover from '../components/BookCover.svelte';
   import Icon from '../components/Icon.svelte';
-  import EpubPicker from '../components/EpubPicker.svelte';
+  import FilePicker from '../components/FilePicker.svelte';
   import WaitingChips from '../components/WaitingChips.svelte';
+  import { isPdf } from '../lib/book-files';
   import { device } from '../lib/device';
   import { capitalise, daysSince, half, megabytes, plural, refOf, shortDate } from '../lib/format';
   import { whereIn } from '../lib/passages';
   import { href, router, type Route } from '../lib/router.svelte';
   import { app } from '../lib/state.svelte';
-  import { epubs, reading, type Reading } from '../lib/store';
+  import { copies, reading, type KeptBook, type Reading } from '../lib/store';
   import { tone } from '../lib/tones';
   import { closing, pendingRating } from '../lib/views';
   import { allowSound } from '../narrator/allow';
@@ -16,13 +17,15 @@
   let { slug }: { slug: string } = $props();
 
   const book = $derived(app.index?.book(slug));
-  const epub = $derived(book && app.epubOf(book));
+  const file = $derived(book && app.fileOf(book));
   let place = $state.raw<Reading>();
-  let kept = $state(false);
+  let kept = $state.raw<KeptBook>();
+  /** Known once it has been opened: a PDF of scanned pages has nothing to read aloud. */
+  const silent = $derived(kept?.pdf?.parts === null);
   let picking = $state(false);
   $effect(() => {
     void reading.get(slug).then((r) => (place = r));
-    if (epub) void epubs.get(epub.sha).then((e) => (kept = !!e));
+    if (file) void copies.get(file.sha).then((copy) => (kept = copy));
   });
 
   const LEDGE = { reading: 'is-reading', 'to-read': 'is-toread', read: 'is-read' } as const;
@@ -89,21 +92,21 @@
       {#if about}<p class="meta" data-testid="about">{about}</p>{/if}
     </div>
 
-    {#if epub}
-      <div class="pad open-epub" data-testid="epub">
+    {#if file}
+      <div class="pad open-book" data-testid="book-file">
         <div class="open-buttons">
           <a class="lib-btn lib-btn-secondary" href={href({ name: 'read', slug: book.slug })}><Icon name="open" /> Open the book</a>
-          <a class="lib-btn" href={href({ name: 'read', slug: book.slug })} onclick={() => (allowSound(), (app.listenNext = true))}><Icon name="listen" /> Listen</a>
+          {#if !silent}<a class="lib-btn" href={href({ name: 'read', slug: book.slug })} onclick={() => (allowSound(), (app.listenNext = true))}><Icon name="listen" /> Listen</a>{/if}
         </div>
         <p class="meta file-line">
-          <span>{place?.cfi ? whereIn(place) : `EPUB, ${megabytes(epub.size)}`}{#if kept}{' '}· kept on this {device}{/if}</span>
-          {#if (app.vault?.epubs.length ?? 0) > 1}<button class="linkish" onclick={() => (picking = true)}>Change file</button>{/if}
+          <span>{place?.cfi ? whereIn(place) : `${isPdf(file.path) ? 'PDF' : 'EPUB'}, ${megabytes(file.size)}`}{#if kept}{' '}· kept on this {device}{/if}</span>
+          {#if (app.vault?.bookFiles.length ?? 0) > 1}<button class="linkish" onclick={() => (picking = true)}>Change file</button>{/if}
         </p>
       </div>
-    {:else if app.vault?.epubs.length}
-      <div class="pad" data-testid="epub"><button class="lib-btn wide" onclick={() => (picking = true)}>Choose its EPUB</button></div>
+    {:else if app.vault?.bookFiles.length}
+      <div class="pad" data-testid="book-file"><button class="lib-btn wide" onclick={() => (picking = true)}>Choose its file</button></div>
     {/if}
-    {#if picking}<EpubPicker {book} current={epub?.path} onclose={() => (picking = false)} />{/if}
+    {#if picking}<FilePicker {book} current={file?.path} onclose={() => (picking = false)} />{/if}
 
     {#if notes.length}<div class="pad"><WaitingChips {notes} /></div>{/if}
 

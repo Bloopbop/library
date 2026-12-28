@@ -1,6 +1,6 @@
 # The narrator
 
-Library reads the vault's EPUBs aloud with a voice made on the phone: Pocket TTS
+Library reads the vault's books aloud with a voice made on the phone: Pocket TTS
 speaking as Peter Yearsley, a LibriVox reader, unless another narrator is
 chosen. It costs nothing and, after one download of 125.5 MB, works offline.
 
@@ -83,7 +83,7 @@ version by one person, pinned to an exact one, and ONNX Runtime), and the app's
 database holds the GitHub token. So:
 
 - that code runs only in a worker, where storage is taken away before it loads
-  (`no-storage.ts`);
+  (`src/lib/no-storage.ts`);
 - the worker's policy, added by the service worker `src/sw.js`, lets it connect to
   this site and nothing else;
 - the page does the downloading, and refuses any file whose size or SHA-256 isn't

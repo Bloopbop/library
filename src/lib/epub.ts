@@ -9,9 +9,9 @@
 
 import { EPUB, type EpubBook } from 'foliate-js/epub.js';
 import { BlobReader, BlobWriter, configure, TextWriter, ZipReader } from 'foliate-js/vendor/zip.js';
-import { isLocked } from './epubs';
+import { isLocked } from './book-files';
+import { PAGE_POLICY } from './page-policy';
 
-const PAGE_POLICY = "default-src 'none'; img-src blob: data:; style-src blob: 'unsafe-inline'; font-src blob: data:";
 const PAGE_TYPES = ['application/xhtml+xml', 'text/html'];
 
 export async function openEpub(file: Blob): Promise<EpubBook> {

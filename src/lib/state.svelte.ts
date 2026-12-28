@@ -2,11 +2,11 @@ import { device } from './device';
 import { GitHubError } from './github';
 import { localIso } from './notes';
 import * as store from './store';
-import type { OutboxItem, Settings } from './store';
-import { epubFor } from './epubs';
+import type { KeptBook, OutboxItem, Settings } from './store';
+import { fileFor } from './book-files';
 import { forgetListened } from '../narrator/last';
-import { fetchEpub, flush, loadCached, queue, sync, takeBack as withdraw } from './sync';
-import type { Action, AppNote, Book, BookRef, EpubFile, Vault } from './types';
+import { fetchBook, flush, loadCached, queue, sync, takeBack as withdraw } from './sync';
+import type { Action, AppNote, Book, BookRef, BookFile, Vault } from './types';
 import { noteMatches, VaultIndex } from './vault';
 
 /** A note on its way to Claude: still on the phone, or waiting in the vault's inbox/. */
@@ -164,19 +164,19 @@ class AppState {
     }
   }
 
-  /** The book's EPUB in the vault's raw/ folder: the one chosen for it, or the one named after it. */
-  epubOf(book: Book): EpubFile | undefined {
-    return epubFor(book, this.vault?.epubs ?? [], this.prefs.epubs?.[book.slug]);
+  /** The book's file in the vault's raw/ folder: the one chosen for it, or the one named after it. */
+  fileOf(book: Book): BookFile | undefined {
+    return fileFor(book, this.vault?.bookFiles ?? [], this.prefs.epubs?.[book.slug]);
   }
 
-  async chooseEpub(slug: string, path: string): Promise<void> {
+  async chooseFile(slug: string, path: string): Promise<void> {
     await this.setPrefs({ epubs: { ...this.prefs.epubs, [slug]: path } });
   }
 
   /** Opens a book from this phone, or fetches it from the vault first. */
-  async openEpub(epub: EpubFile, progress: (fraction: number) => void): Promise<Blob> {
+  async fetchBook(file: BookFile, progress: (fraction: number) => void): Promise<KeptBook> {
     if (!this.settings) throw new Error('Connect the vault in Settings first.');
-    return fetchEpub(this.settings, epub, progress);
+    return fetchBook(this.settings, file, progress);
   }
 
   async setPrefs(change: Partial<store.Prefs>): Promise<void> {

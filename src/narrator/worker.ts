@@ -1,4 +1,4 @@
-import './no-storage';
+import '../lib/no-storage';
 import * as ort from 'onnxruntime-web/wasm';
 import glue from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';

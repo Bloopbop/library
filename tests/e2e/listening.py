@@ -5,11 +5,12 @@ stood in for by files that aren't the ones expected. Then a stand-in worker hums
 each sentence and notes what it was asked to say, so everything around the voice
 can be tested in real time.
 """
-import shutil, sys, tempfile
+import re, shutil, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from harness import CHROME, HUM, OWNER, REPO, TOKEN, check, fake_github, finish, sample_vault, serve
 from sample_epub import sample
+import sample_pdf
 
 SHOTS = Path(sys.argv[1]); SHOTS.mkdir(exist_ok=True)
 DIST = Path(sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix="e2e-dist-"))
@@ -45,6 +46,7 @@ def let_go():
 def vault():
     repo = sample_vault()
     repo["raw/Bleak House - Charles Dickens.epub"] = sample()
+    repo["raw/Middlemarch - George Eliot.pdf"] = sample_pdf.book()
     return repo
 
 def connected(browser, url, script=""):
@@ -71,7 +73,7 @@ site = serve(str(DIST), PORT)
 # The same app, with the stand-in for its worker.
 humming = Path(f"{DIST}-humming")
 shutil.rmtree(humming, ignore_errors=True); shutil.copytree(DIST, humming)
-for file in humming.glob("narrator/worker-*.js"): file.write_text(HUM)
+for file in humming.glob("workers/worker-*.js"): file.write_text(HUM)
 hum_site = serve(str(humming), HUMMING, build=False)
 try:
     with sync_playwright() as p:
@@ -212,7 +214,7 @@ try:
           for (const name of db.objectStoreNames) { const all = db.transaction(name).objectStore(name).getAll(); all.onsuccess = () => { found.push(...all.result.filter((r) => r?.passages)); if (!--left) { db.close(); done(found[0]); } }; }
         }; })""")
         page.click("[aria-label='Close the book']")
-        page.locator("[data-testid=epub]").wait_for()
+        page.locator("[data-testid=book-file]").wait_for()
         so_far = len(said())
         page.get_by_role("link", name="Listen").click()
         until("it to go on", f"() => said.length > {so_far} + 2")
@@ -237,10 +239,10 @@ try:
         # --- Changing one's mind before the voice starts ---------------------------------------
         so_far = len(said())
         page.evaluate("() => { document.querySelector('[aria-label=Listen]').click(); document.querySelector('[aria-label=\"Close the book\"]').click(); }")
-        page.locator("[data-testid=epub]").wait_for(); page.wait_for_timeout(1200)
+        page.locator("[data-testid=book-file]").wait_for(); page.wait_for_timeout(1200)
         check("closing the book just after a tap on Listen starts no voice", len(said()) == so_far and page.evaluate("sounds.every((s) => s.paused || !s.src)"), str(said()[so_far:]))
-        page.evaluate("() => { [...document.querySelectorAll('[data-testid=epub] a')].at(-1).click(); setTimeout(() => history.back()); }")
-        page.wait_for_timeout(800); page.locator("[data-testid=epub]").wait_for()
+        page.evaluate("() => { [...document.querySelectorAll('[data-testid=book-file] a')].at(-1).click(); setTimeout(() => history.back()); }")
+        page.wait_for_timeout(800); page.locator("[data-testid=book-file]").wait_for()
         page.get_by_role("link", name="Open the book").click()
         page.locator("[data-testid=where]").wait_for(); page.wait_for_timeout(1200)
         check("backing out of a Listen before the book is there doesn't make the next opening read aloud", len(said()) == so_far and narrator.count() == 0, str(said()[so_far:]))
@@ -284,6 +286,30 @@ try:
         until("the sample", "() => said.length >= 3")
         check("Settings lets you hear the narrator chosen for every book", {v for v, _ in said()} == {"stuart_bell"} and "Looking through the telescope" in texts()[1], str(said()))
         card.get_by_role("button", name="Stop", exact=True).click()
+
+        # --- A PDF ------------------------------------------------------------------------------------
+        page.goto(f"{URL}#/book/middlemarch-george-eliot")
+        page.get_by_role("link", name="Open the book").click()
+        page.locator("[data-testid=where]").wait_for()
+        page.click("[aria-label='Contents and text size']"); page.click("[data-testid=chapters] button:has-text('The First Lamp')"); page.wait_for_timeout(500)
+        page.click("[aria-label='Contents and text size']"); page.click("dialog button:has-text('Printed pages')")
+        page.locator("[data-testid=where]", has_text="Page 2 of 11").wait_for()
+        so_far = len(said())
+        page.get_by_role("button", name="Listen", exact=True).click()
+        until("the PDF", f"() => said.length > {so_far} + 12 && document.querySelector('[data-testid=narrator]')?.innerText.includes('% in')")
+        heard = texts()[so_far:]
+        page.wait_for_timeout(400); page.screenshot(path=SHOTS / "l7-pdf.png")
+        check("a PDF is read aloud from the printed page shown, its words mended and the numbers of notes left out",
+              heard[1:5] == ["The First Lamp", "A marked sentence for the test.", "The road went on past the harbour, and the lamplighter kept a well-known pace.", "Nobody had seen the understanding between them, or the half-forgotten letter."]
+              and leaf().locator("img").count() == 0, str(heard[:6]))
+        for _ in range(8): skip(6); page.wait_for_timeout(250)
+        heard = " ".join(texts()[so_far:])
+        check("over the page, without the title at the top of it, its number or the note at its foot",
+              "paragraph twenty-four." in heard and not re.search(r"three lamps|note at the foot|\b3\b", heard, re.I), heard[-300:])
+        page.get_by_role("button", name="Stop listening").click()
+        page.click("[aria-label='Close the book']"); page.locator("[data-testid=book-file]").wait_for()
+        page.goto(f"{URL}#/settings"); card.wait_for()
+
         others = set(page.evaluate("caches.keys()"))
         card.get_by_role("button", name="Remove the download").click()
         card.get_by_role("button", name="Remove the download").wait_for(state="detached")

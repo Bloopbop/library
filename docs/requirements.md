@@ -1,8 +1,8 @@
 # Requirements: reading and listening
 
 Draft, 2026-12-28. It says what Library should become: the place the reader reads,
-listens and saves passages, using books they already have or can borrow. The first two
-parts, the EPUB reader and the narrator, are built; each requirement below says what is.
+listens and saves passages, using books they already have or can borrow. The
+reader and the narrator are built, for EPUBs and PDFs; each requirement below says what is.
 
 ## Settled
 
@@ -33,7 +33,7 @@ parts, the EPUB reader and the narrator, are built; each requirement below says 
 | Source | Read or listen | Save a passage | Ask Claude about it |
 |---|---|---|---|
 | Unlocked EPUBs | In Library | Exact words, by touch or voice | Yes |
-| PDFs | In Library (not built) | Exact words, where the PDF has any | Yes |
+| PDFs | In Library | Exact words, where the PDF has any | Yes |
 | Audiobook files the reader owns | In Library | The last 30 seconds, as sound and text | About the clip |
 | Libby | Opens Libby | Its export of highlights and notes (audiobooks to be confirmed) | About what was saved |
 | cloudLibrary, hoopla | Opens their app | Screenshot or spoken note | About what was saved |
@@ -46,7 +46,7 @@ parts, the EPUB reader and the narrator, are built; each requirement below says 
 
 - **R1.** Open an EPUB from the place Claude reads it, and keep a copy on the phone
   for offline use. Add audiobook files from the phone; those stay on the phone.
-  *EPUBs: built in 0.4.0.*
+  *EPUBs: built in 0.4.0. PDFs: built in 0.7.0.*
 - **R2.** Start any EPUB as audio at any time, offline and with the screen off.
   *Built in 0.5.0, and confirmed with the screen off on the phone.*
 - **R3.** Each book page shows every way to get that book and opens the right app.
@@ -96,6 +96,12 @@ phone in 0.4.1, and Peter Yearsley (Pocket TTS) was chosen.
 | epub.js 0.3.93 | BSD-2-Clause | Widely used, but its last release was in 2022. |
 | Readest | AGPL-3.0 | A finished, free Android reader built on foliate-js. Reads aloud with the screen off and exports highlights as Markdown or JSON. Good to use now and to learn from. |
 
+### Showing PDFs
+
+| Project | Licence | Why, and why not |
+|---|---|---|
+| **pdf.js** 6.5.438 (in use) | Apache-2.0 | Mozilla's, and the one in Firefox, so its safety is looked after. It gives letters and their places; the app works out lines, paragraphs and chapters from those. Pinned, and shut in a worker of its own. |
+
 ### Voices on the phone
 
 | Project | Licence | Why, and why not |
@@ -141,7 +147,7 @@ over 100 MB, so audiobooks don't go in the vault.
 3. **The iPad:** both of these in Safari. *Built in 0.6.0, and to be tried on the iPad.*
 4. **PDFs** in `raw/`: read them, and hear those that hold real words. When a book
    comes as both, the EPUB is better: its text fits the screen and reads aloud
-   without page headers in the middle of sentences.
+   without guessing where paragraphs end. *Built in 0.7.0.*
 5. **Playing audiobook files**, and saving the last 30 seconds.
 6. **Loans:** links, Libby import, photos and sharing.
 

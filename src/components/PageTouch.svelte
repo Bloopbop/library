@@ -25,12 +25,15 @@
   let {
     view,
     chosen,
+    printed = false,
     onchoose,
     ontap,
   }: {
     view: View;
     /** Whether words are chosen: the reader lets go of them after saving or copying. */
     chosen: boolean;
+    /** The pages are pictures of a printed book: two fingers look closer, and there are no words to choose. */
+    printed?: boolean;
     /** Words were chosen, or let go of. */
     onchoose: (words: { doc: Document; index: number; range: Range } | null) => void;
     /** A tap on the page itself, not on a link, a highlight or away from chosen words. */
@@ -49,6 +52,16 @@
   let ends = $state.raw<{ x: number; y: number }[]>([]);
   let touch: { id: number; x: number; y: number; at: number; speed: [number, number]; doing: 'pressing' | 'swiping' | 'choosing'; from?: Range; hold: number } | null = null;
 
+  /** Looking closer: one finger then moves around the page, as Safari does it, and doesn't turn it. */
+  let closer = $state(false);
+  $effect(() => {
+    const screen = window.visualViewport;
+    const look = () => (closer = (screen?.scale ?? 1) > 1.01);
+    look();
+    screen?.addEventListener('resize', look);
+    return () => screen?.removeEventListener('resize', look);
+  });
+
   $effect(() => {
     if (!chosen) letGo();
   });
@@ -64,7 +77,7 @@
   function down(e: PointerEvent) {
     if (!e.isPrimary || e.button > 0) return void clearTimeout(touch?.hold);
     // A finger is held to choose words. A mouse, as anywhere, is dragged over them.
-    const hold = e.pointerType === 'mouse' ? 0 : window.setTimeout(() => touch?.doing === 'pressing' && begin(touch.x, touch.y), HOLD);
+    const hold = e.pointerType === 'mouse' || printed ? 0 : window.setTimeout(() => touch?.doing === 'pressing' && begin(touch.x, touch.y), HOLD);
     touch = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, speed: [0, 0], doing: 'pressing', hold };
     if (e.pointerType === 'mouse') layer.setPointerCapture(e.pointerId); // A finger stays with the layer anyway.
     const near = ends.findIndex(({ x, y }) => Math.hypot(x - e.clientX, y - e.clientY) < REACH);
@@ -82,7 +95,8 @@
     if (touch.doing === 'pressing') {
       if (Math.hypot(dx, dy) < MOVED) return;
       clearTimeout(touch.hold);
-      if (e.pointerType === 'mouse') begin(touch.x, touch.y);
+      if (closer) return void (touch = null);
+      if (e.pointerType === 'mouse' && !printed) begin(touch.x, touch.y);
       else touch.doing = 'swiping';
     }
     if (touch.doing === 'choosing') return extend(e.clientX, e.clientY);
@@ -200,7 +214,7 @@
   }
 </script>
 
-<div class="page-touch" role="presentation" bind:this={layer} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}></div>
+<div class="page-touch" class:printed class:closer role="presentation" bind:this={layer} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}></div>
 {#each ends as { x, y }, i (i)}
   <span class="page-end" style:left="{x}px" style:top="{y}px" aria-hidden="true"></span>
 {/each}
