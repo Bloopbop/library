@@ -1,32 +1,10 @@
+import { ascii, box, described, full, join, none, u16, u32, UNTURNED } from '../lib/boxes';
+
 // AAC sound in a fragmented MP4 file, written as it is made. Only what Safari's Media Source needs.
 
 /** Samples in each frame of AAC. */
 export const FRAME = 1024;
 const RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000];
-
-const u16 = (n: number) => [(n >>> 8) & 255, n & 255];
-const u32 = (n: number) => [...u16(n >>> 16), ...u16(n)];
-const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
-const none = (bytes: number) => new Array<number>(bytes).fill(0);
-/** Neither turned nor scaled: every track has to say so, even one that's only heard. */
-const UNTURNED = [1, 0, 0, 0, 1, 0, 0, 0, 0x4000].flatMap((n, i) => u32(i % 4 ? n : n * 0x10000));
-
-/** A box: its length, then its name, then what it holds. */
-function box(name: string, ...content: (Uint8Array | number[])[]): Uint8Array<ArrayBuffer> {
-  const length = 8 + content.reduce((n, c) => n + c.length, 0);
-  const out = new Uint8Array(length);
-  out.set([...u32(length), ...ascii(name)]);
-  let at = 8;
-  for (const c of content) {
-    out.set(c, at);
-    at += c.length;
-  }
-  return out;
-}
-/** A box that starts with a version and flags. */
-const full = (name: string, version: number, flags: number, ...content: (Uint8Array | number[])[]) => box(name, u32(version * 2 ** 24 + flags), ...content);
-/** A part of the sound's description, in the older style of box it is written in. */
-const described = (tag: number, ...content: number[]) => [tag, content.length, ...content];
 
 /** What comes before any sound: one voice, in AAC. */
 export function opening(rate: number): Uint8Array<ArrayBuffer> {
@@ -60,14 +38,4 @@ export function sounds(frames: Uint8Array[], at: number): Uint8Array<ArrayBuffer
     );
   // Where the sound itself starts, counted from the start of this: after the moof, and the length and name of the mdat.
   return join([moof(moof(0).length + 8), box('mdat', ...frames)]);
-}
-
-function join(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
 }

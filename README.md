@@ -6,7 +6,7 @@ a bookcase: the books on the desk, the to-read shelf, the read shelf as spines
 with your 1–10 ratings, the scout's picks and the ones you passed on. A barcode
 scanner adds books from the shop or the shelf. Books whose EPUB or PDF is in the
 vault's `raw/` folder open in the app, where you can save passages or have the book read
-aloud.
+aloud. Audiobook files you own play in the app too.
 
 The app has no recommender of its own and never edits the wiki. Every action
 (want, hold or pass on a pick; start, note, finish or stop a book; add a
@@ -50,8 +50,8 @@ opens as those pages and can't be read aloud.
 Places, highlights and copies stay on the phone. Books are shown with
 [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT licence), and PDFs are read
 with Mozilla's [pdf.js](https://github.com/mozilla/pdf.js) (Apache 2.0). The site's
-[licences.txt](https://bloopbop.github.io/library/licences.txt) has the terms of both, and of the fonts that come with
-pdf.js.
+[licences.txt](https://bloopbop.github.io/library/licences.txt) has the terms of both, of the fonts that come with
+pdf.js, and of the other code the app is built on.
 
 ## Listening to a book
 
@@ -66,6 +66,26 @@ says how to add a narrator.
 The voice is [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) by Kyutai (CC BY
 4.0), converted by KevinAHM, with voices from LibriVox readers (CC0). It is made on the
 phone: nothing of the book is sent anywhere.
+
+## Playing an audiobook
+
+*Add an audiobook*, on any book's page, takes MP3, M4B or M4A files from the phone or
+iPad. Choose all of a book's files together; the app puts them in order and joins them.
+On an iPad, files sent from a Mac by AirDrop or iCloud Drive are in the Files app. Files
+locked by a shop, such as Audible's, can't be played.
+
+- It keeps your place, and plays on with the screen off and while you look at other pages.
+  The contents button has the chapters and your passages. *Speed* also has a sleep timer.
+- *Save the last 30 seconds* writes down what was just said, for you to put right, add a
+  thought and send to the vault, or copy for Claude. The first time, it downloads what does
+  that (136.5 MB). It works for English.
+- The files, your place and the sound of your passages stay on that device. Nothing of an
+  audiobook goes to the vault but the words you send.
+
+Speech is written down by Parakeet, by NVIDIA (CC BY 4.0), converted by OpenVoiceOS. What
+the files say of themselves is read with
+[music-metadata](https://github.com/Borewit/music-metadata) (MIT). `docs/audiobooks.md`
+says how it all works.
 
 ## Setting it up
 
@@ -101,8 +121,9 @@ phone: nothing of the book is sent anywhere.
   `inbox/`) and the names of the EPUBs and PDFs in `raw/`. It fetches one only when
   you open that book, and nothing else in `raw/`.
 - Nothing inside a book can run or reach the internet from the app.
-- The narrator is downloaded from Hugging Face, the first time you listen. Its code
-  runs apart from the app's data and can't connect to any other site.
+- The narrator, and what writes down speech, are downloaded from Hugging Face the first
+  time they're needed. Their code runs apart from the app's data and can't connect to any
+  other site. An audiobook's sound never leaves the phone.
 - Several GitHub Pages projects under one account share one web address, so
   the browser treats them as one site. *Forget this vault* in Settings deletes
   only this app's data.

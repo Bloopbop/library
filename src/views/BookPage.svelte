@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AudiobookFiles from '../components/AudiobookFiles.svelte';
   import BookCover from '../components/BookCover.svelte';
   import Icon from '../components/Icon.svelte';
   import FilePicker from '../components/FilePicker.svelte';
@@ -106,6 +107,7 @@
     {:else if app.vault?.bookFiles.length}
       <div class="pad" data-testid="book-file"><button class="lib-btn wide" onclick={() => (picking = true)}>Choose its file</button></div>
     {/if}
+    <AudiobookFiles {book} />
     {#if picking}<FilePicker {book} current={file?.path} onclose={() => (picking = false)} />{/if}
 
     {#if notes.length}<div class="pad"><WaitingChips {notes} /></div>{/if}

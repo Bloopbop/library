@@ -8,9 +8,10 @@
   import { percent } from '../lib/passages';
   import { app, message } from '../lib/state.svelte';
   import { isPdf } from '../lib/book-files';
-  import { copies, type Prefs } from '../lib/store';
+  import { audiobooks, copies, type Prefs } from '../lib/store';
+  import { canWriteDown, SPEECH_BYTES, SPEECH_CREDIT, speechFiles } from '../audiobook/speech';
   import NarratorChoice from '../components/NarratorChoice.svelte';
-  import { isKept, removeFiles } from '../narrator/files';
+  import { narratorFiles } from '../narrator/files';
   import { describe, forClaude, lastListened } from '../narrator/last';
   import { Listening } from '../narrator/listening.svelte';
   import { sampleScript } from '../narrator/script';
@@ -41,13 +42,27 @@
     await countKept();
   }
 
+  // --- Audiobooks
+  let heard = $state.raw({ count: 0, bytes: 0 });
+  let writesDown = $state(false);
+  async function countAudiobooks() {
+    const all = (await audiobooks.all()).filter((a) => a.tracks.length);
+    heard = { count: all.length, bytes: all.reduce((sum, a) => sum + a.bytes, 0) };
+    writesDown = await canWriteDown();
+  }
+  void countAudiobooks();
+  async function removeSpeech() {
+    await speechFiles.remove();
+    await countAudiobooks();
+  }
+
   // --- The narrator
   const voice = $derived(voiceOf(app.prefs.narrator));
   const speed = $derived(app.prefs.speed ?? 1);
   let narratorKept = $state(false);
   let sample = $state.raw<Listening>();
   let last = $state.raw(lastListened());
-  const checkNarrator = async () => (narratorKept = await isKept(Object.values(MODEL)));
+  const checkNarrator = async () => (narratorKept = await narratorFiles.has(Object.values(MODEL)));
   void checkNarrator();
   onMount(() => () => sample?.close());
 
@@ -76,7 +91,7 @@
   }
   async function removeNarrator() {
     stopSample();
-    await removeFiles();
+    await narratorFiles.remove();
     await checkNarrator();
   }
   async function copyLast() {
@@ -235,6 +250,19 @@
     {/if}
   </section>
 
+  <section class="card block-card" data-testid="audiobooks-card">
+    <h2 class="label">Audiobooks</h2>
+    <p class="meta">
+      {heard.count ? `${plural(heard.count, 'audiobook')} on this ${device}, ${megabytes(heard.bytes)}. Each can be removed on its book page.` : 'Add one on its book page, from files you own.'}
+      They stay on this {device}: they're too large for the vault.
+    </p>
+    <p class="meta">
+      Library can write down the last 30 seconds of one, without the sound leaving this {device}.
+      {writesDown ? `The download for that takes ${megabytes(SPEECH_BYTES)}.` : `The first time, it downloads ${megabytes(SPEECH_BYTES)}, so use Wi-Fi.`}
+    </p>
+    {#if writesDown}<button class="lib-btn lib-btn-quiet" onclick={removeSpeech}>Remove that download</button>{/if}
+  </section>
+
   <section class="card block-card" data-testid="narrator-card">
     <h2 class="label">Listening</h2>
     <p class="meta">
@@ -280,9 +308,9 @@
 
   <section class="card block-card">
     <h2 class="label">About</h2>
-    <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. The narrator is downloaded from Hugging Face. {CREDIT} Open Library's data is free to reuse (CC0).</p>
+    <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. The narrator, and what writes down speech, are downloaded from Hugging Face. {CREDIT} {SPEECH_CREDIT} Open Library's data is free to reuse (CC0).</p>
     {#if confirmForget}
-      <p class="notice">This deletes the token, the cached vault, any unsent notes, and the books, places and passages kept on this {device}. The vault itself isn't touched.</p>
+      <p class="notice">This deletes the token, the cached vault, any unsent notes, and the books, audiobooks, places and passages kept on this {device}. The vault itself isn't touched.</p>
       <div class="row">
         <button class="lib-btn lib-btn-secondary" onclick={forget}>Forget it</button>
         <button class="lib-btn lib-btn-quiet" onclick={() => (confirmForget = false)}>Keep</button>

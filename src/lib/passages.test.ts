@@ -27,9 +27,9 @@ describe('passages', () => {
   });
 
   it('are copied for Claude with the book, the place and a request not to spoil it', () => {
-    expect(forClaude(passage, book)).toBe(
+    expect(forClaude({ ...passage, where: whereIn(passage) }, book)).toBe(
       "From Bleak House by Charles Dickens (In Fashion, 12% in):\n\n> First words.\n>\n> Second words.\n\nMine.\n\nI'm still reading it. Please don't give away anything beyond this point.",
     );
-    expect(forClaude({ ...passage, thought: '' }, { ...book, finished: true })).toBe('From Bleak House by Charles Dickens (In Fashion, 12% in):\n\n> First words.\n>\n> Second words.');
+    expect(forClaude({ ...passage, thought: '', where: whereIn(passage) }, { ...book, finished: true })).toBe('From Bleak House by Charles Dickens (In Fashion, 12% in):\n\n> First words.\n>\n> Second words.');
   });
 });

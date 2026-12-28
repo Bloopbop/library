@@ -1,17 +1,12 @@
-import type { VoiceFile } from './files';
+import { from, type Download } from '../lib/downloads';
 
 /** Someone who can read a book aloud. To add one, see docs/narrator.md. */
 export interface Voice {
   id: string;
   name: string;
   about: string;
-  file: VoiceFile;
+  file: Download;
 }
-
-/** Files under one address, each fixed by its size and SHA-256. */
-const from =
-  (base: string) =>
-  (path: string, bytes: number, sha256: string): VoiceFile => ({ url: base + path, bytes, sha256 });
 
 const here = from('narrators/');
 const pocket = from('https://huggingface.co/KevinAHM/pocket-tts-onnx/resolve/58a6d00cf13d239b6748cb0769f35c580a8f606c/onnx/english_2026-04/');
@@ -25,7 +20,7 @@ export const VOICES: Voice[] = [
 ];
 
 /** What makes the speech, whoever is reading: Pocket TTS, by the names its code asks for. */
-export const MODEL: Record<string, VoiceFile> = {
+export const MODEL: Record<string, Download> = {
   'bundle.json': pocket('bundle.json', 24381, 'bab643150f437f37df080a710520ff39ed9ebd9a339f8ebdc739f7eddfc28b3f'),
   'tokenizer.model': pocket('tokenizer.model', 59339, 'd461765ae179566678c93091c5fa6f2984c31bbe990bf1aa62d92c64d91bc3f6'),
   'bos_before_voice.npy': pocket('bos_before_voice.npy', 4224, 'f46edf4f7007b7ba4ea58831f49d003e59e167b4641c44bb3addfe9231a780b1'),
@@ -46,7 +41,7 @@ export function voiceOf(id?: string): Voice {
 }
 
 /** A file by the name the speech code asks for: one of the model's, or a narrator's by id. */
-export function fileOf(name: string): VoiceFile {
+export function fileOf(name: string): Download {
   const file = MODEL[name] ?? VOICES.find((v) => v.id === name)?.file;
   if (!file) throw new Error(`The narrator asked for a file it doesn't have: ${name}`);
   return file;

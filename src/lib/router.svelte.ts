@@ -11,15 +11,16 @@ export type Route =
   | { name: 'settings' }
   | { name: 'rate' }
   | { name: 'book'; slug: string }
-  | { name: 'read'; slug: string };
+  | { name: 'read'; slug: string }
+  | { name: 'listen'; slug: string };
 
-/** A section of the bottom bar. A book, and its reader, belong to the section they were opened from; the rating run to Shelves. */
-export type Section = Exclude<Route['name'], 'book' | 'read' | 'rate'>;
+/** A section of the bottom bar. A book, its reader and its audiobook belong to the section they were opened from; the rating run to Shelves. */
+export type Section = Exclude<Route['name'], BookRoute['name'] | 'rate'>;
 type BookRoute = Extract<Route, { slug: string }>;
 
-/** Whether the route is about one book: its page, or the book itself. */
+/** Whether the route is about one book: its page, the book itself, or its audiobook. */
 export function isBook(route: Route): route is BookRoute {
-  return route.name === 'book' || route.name === 'read';
+  return 'slug' in route;
 }
 
 /** The bar's section for a page that isn't a book page. */
@@ -39,6 +40,7 @@ export function parseRoute(hash: string): Route {
       return { name: 'shelf', tab: SHELF_TABS.includes(arg as ShelfTab) ? (arg as ShelfTab) : 'to-read' };
     case 'book':
     case 'read':
+    case 'listen':
       return arg ? { name, slug: decodeURIComponent(arg) } : { name: 'home' };
     default:
       return { name: 'home' };
@@ -51,6 +53,7 @@ export function href(route: Route): string {
       return `#/shelf/${route.tab}`;
     case 'book':
     case 'read':
+    case 'listen':
       return `#/${route.name}/${encodeURIComponent(route.slug)}`;
     case 'home':
       return '#/';

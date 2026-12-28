@@ -30,13 +30,19 @@ than the phone.
   on the page, tried on made-up books and four public ones. The owner opens a few of theirs, looks
   for joined or broken paragraphs, and says which. On the iPad, pinching a printed page
   larger can only be checked by hand.
-- **Next to build:** audiobook files with the last 30 seconds saved as a passage
-  (`docs/requirements.md`, step 5).
+- **Version 0.8.0**, on its branch: audiobook files the owner adds on a book page, with the
+  last 30 seconds saved as a passage (`docs/audiobooks.md`). It needs a pull request.
+- **A try with a real audiobook**, once 0.8.0 is live. It was tested with made-up sounds, and
+  in Safari's engine on a computer only. On the phone: whether it plays on with the screen off, and how
+  long the words of a clip take. On the iPad: whether a long book in MP3 files plays, whether
+  its book page says that it's in parts, and whether it plays on when locked.
+- **Next to build:** loans: links, Libby import, photos and sharing (`docs/requirements.md`,
+  step 6).
 - **The reader** needs a look on the phone: whether selecting words with Android's
   own handles and swiping between pages feel right.
 - **Passages on other shelves.** The app now sends a `note` for books on To read
   and Read, not only the desk. The owner should check that the vault's
-  `screening-room-inbox` skill files those.
+  `screening-room-inbox` skill files those, and passages from audiobooks, whose place is a time and not a percentage.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested
   edits for 0.3.2, which is now live, so they can be accepted. It needs a part on
   reading and listening.

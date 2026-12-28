@@ -5,7 +5,8 @@ on GitHub as the private `book_brain` repository and looked after by Claude.
 The app reads the vault from GitHub with a fine-grained token kept on the
 device. It shows the shelves (desk, to read, read with 1–10 ratings, passed),
 the scout's picks, a barcode scanner, and a reader for the EPUBs and PDFs
-in the vault's `raw/` folder, with a narrator that reads them aloud. Each action becomes a short note in the vault's `inbox/`,
+in the vault's `raw/` folder, with a narrator that reads them aloud, and a player for
+audiobook files kept on the phone. Each action becomes a short note in the vault's `inbox/`,
 for Claude to file. The app has no recommender of its own and never edits the
 wiki.
 
@@ -60,7 +61,9 @@ Where this file says "phone", it means either.
   keeps a copy on the phone. It fetches nothing else in `raw/`.
 - A saved passage is an ordinary `note`: the words as a quotation, the thought
   below, and the chapter and percentage in `progress`. The highlight and the place
-  in the book stay on the phone.
+  in the book stay on the phone. One from an audiobook is the same: the words the phone wrote
+  down, a line saying so (`HEARD` in `clips.ts`), the thought, and the chapter and time in
+  `progress`. Its sound stays on the phone.
 - `genre` is free text on to-be-read and currently-reading pages. The app
   shows nothing about books on hand: it leaves `on_hand` alone. The vault had a
   library page (`wiki/library/library.md`) until 2026-12-19; nothing reads it
@@ -95,8 +98,13 @@ Where this file says "phone", it means either.
   lets it connect to this site alone. The page downloads the voice's files, from
   Hugging Face, and refuses any but the exact ones in `src/narrator/voices.ts`.
   `tests/e2e/listening.py` checks this.
+- An audiobook's files are read only in `src/audiobook/look-worker.ts`, and the speech model
+  runs only in `hear-worker.ts`: no storage, and no network but this site. The page downloads
+  the model and refuses any files but the exact ones in `src/audiobook/speech.ts`. A clip's
+  sound never leaves the phone. `tests/e2e/audiobook.py` checks this.
 - The narrator plays as one sound that never ends (`src/narrator/stream.ts`): Android
-  stops a page with the screen off when its sound ends. Never play line by line.
+  stops a page with the screen off when its sound ends. Never play line by line. An
+  audiobook's files are joined into one for the same reason.
 - Narrators are made only from voices given to the public domain or whose owner
   agreed, and the recording stays out of this repository.
 - No vault data in this repository or on the site, books included. Tests use
@@ -125,6 +133,7 @@ python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/READ
 python3 tests/e2e/reader.py /tmp/shots       # the reader's; they can all run at once
 python3 tests/e2e/pdf.py /tmp/shots          # PDFs
 python3 tests/e2e/listening.py /tmp/shots    # the narrator's
+python3 tests/e2e/audiobook.py /tmp/shots    # audiobooks, in Chrome and in Safari's engine
 python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's engine
 ```
 
@@ -133,7 +142,7 @@ python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's
 - `src/lib/github.ts`: the REST client (tree, blobs, create and delete files).
 - `src/lib/sync.ts`: syncing, the outbox of unsent notes, and taking notes back.
 - `src/lib/store.ts`: IndexedDB (settings, preferences, cached files, outbox,
-  cover and title lookups, copies of books, places and passages).
+  cover and title lookups, copies of books, places and passages, audiobooks and their sound).
 - `src/lib/vault.ts`: builds the vault from its files and finds a book across
   shelves, the feed and the dismissed list.
 - `src/lib/parse.ts`, `frontmatter.ts`: book pages, the feed and
@@ -149,20 +158,29 @@ python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's
   `src/lib/views.ts`: what the screens derive from the vault.
 - `src/components/`: BookCover, Spine, Shelf, RatingControl, WaitingChips,
   ActionSheet, NavBar, Icon, NarratorChoice, and the reader's PassageSheet,
-  ContentsSheet, ListenSheet, FilePicker and PageTouch.
+  ContentsSheet, ListenSheet, FilePicker and PageTouch. For audiobooks: AudiobookFiles (on
+  the book page), NowPlaying, ChaptersSheet, SpeedSheet and ClipSheet.
 - `src/views/`: Home (the Library screen), Shelves, BookPage, RateRun (Rate
-  older reads), Reader (loaded only when a book is opened), Scout, Scan and
-  Settings.
+  older reads), Reader (loaded only when a book is opened), Player (an audiobook), Scout,
+  Scan and Settings.
 - `src/pdf/`: PDFs. `words.ts`: from letters on paper to paragraphs, headings, notes and
   chapters (raise `LOOKED` when that changes). `pdf-worker.ts`: runs pdf.js. `book.ts`: a
   PDF as a book for foliate-js, as words or as printed pages.
 - `src/narrator/`: reading aloud (`docs/narrator.md`). `voices.ts`: who can read, and
   the model's files. `script.ts`, `text.ts` and `numbers.ts`: a book as lines to say.
   `worker.ts`: makes the speech. `stream.ts`: one endless sound, as `webm.ts` (Opus, in
-  Chrome) or `mp4.ts` (AAC, in Safari). `allow.ts` and `memory.ts`: what Safari needs.
+  Chrome) or `mp4.ts` (AAC, in Safari). `allow.ts`: what Safari needs.
   `listening.svelte.ts`: all of it together. `last.ts`: how the last time went.
   `public/narrators/`: the voices; `scripts/add-narrator.py` makes one.
-- `src/sw.js`: the service worker. Keeps the app offline, and adds the headers the
-  narrator needs.
+- `src/audiobook/`: audiobooks (`docs/audiobooks.md`). `look.ts`: what's in the files, read by
+  `mp3.ts` and `mp4.ts`. `sound.ts`: joining and cutting without changing the sound.
+  `adding.svelte.ts`: keeps one, in the first form this browser plays. `player.svelte.ts`: the
+  one player. `clips.ts`: the last 30 seconds, and its note. `hearing.ts`, `hear.ts` and
+  `speech.ts`: writing down what was said, and the model's files.
+- `src/lib/downloads.ts`: files fetched once and checked, for the narrator and the speech
+  model. `onnx.ts` and `memory.ts`: ONNX Runtime, which runs both. `one-sound.ts`: only one
+  thing plays at a time. `boxes.ts`: writing MP4 files.
+- `src/sw.js`: the service worker. Keeps the app offline, and adds the headers that
+  the narrator and the other workers need.
 - `tests/sample-vault/` and `src/lib/testing/fake-github.ts`: the made-up vault
   and a fake GitHub API over it, for the unit tests.

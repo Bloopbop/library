@@ -74,7 +74,7 @@ Safari's engine (WebKit 26.6) on a computer, not yet on an iPad:
 - **Permission to play.** Safari may refuse a sound that starts long after the tap that
   asked for it, so the player is started in the tap itself, empty (`allow.ts`).
 - **Memory.** ONNX Runtime asks for the right to grow to 4 GB, which an iPad may
-  refuse. `memory.ts` asks again for half until it's allowed. The narrator uses 224 MB.
+  refuse. `src/lib/memory.ts` asks again for half until it's allowed. The narrator uses 224 MB.
 
 ## How it's kept apart from the token
 

@@ -2,7 +2,7 @@
 
 Draft, 2026-12-28. It says what Library should become: the place the reader reads,
 listens and saves passages, using books they already have or can borrow. The
-reader and the narrator are built, for EPUBs and PDFs; each requirement below says what is.
+reader, the narrator and the audiobook player are built; each requirement below says what is.
 
 ## Settled
 
@@ -46,12 +46,13 @@ reader and the narrator are built, for EPUBs and PDFs; each requirement below sa
 
 - **R1.** Open an EPUB from the place Claude reads it, and keep a copy on the phone
   for offline use. Add audiobook files from the phone; those stay on the phone.
-  *EPUBs: built in 0.4.0. PDFs: built in 0.7.0.*
+  *EPUBs: built in 0.4.0. PDFs: built in 0.7.0. Audiobook files: built in 0.8.0.*
 - **R2.** Start any EPUB as audio at any time, offline and with the screen off.
   *Built in 0.5.0, and confirmed with the screen off on the phone.*
 - **R3.** Each book page shows every way to get that book and opens the right app.
 - **R4.** Each format keeps its own bookmark. A bookmark can be sent on its own,
-  without a note. (Today "Where you are" needs words with it.)
+  without a note. (Today "Where you are" needs words with it.) *Each has its own: built
+  in 0.8.0. Sending one alone isn't.*
 
 ### Narration
 
@@ -63,7 +64,8 @@ R6 and R7, the full cast, were dropped.
 ### Passages
 
 - **R8.** Save a passage by highlighting, by saying "save that", by photo, or by
-  sharing text from another app. *Highlighting: built in 0.4.0.*
+  sharing text from another app. *Highlighting: built in 0.4.0. The last 30 seconds of an
+  audiobook: built in 0.8.0.*
 - **R9.** Add a thought by voice or typing. The passage, its place and the thought
   go to the vault's `inbox/` as one note for Claude to file. *Typing: built in
   0.4.0.*
@@ -111,6 +113,13 @@ phone in 0.4.1, and Peter Yearsley (Pocket TTS) was chosen.
 | **Kokoro** (kokoro-js 1.2.1) | Apache-2.0 | 28 English voices. Model from about 86 MB. Slower: only rough estimates for phones like the S24. |
 | The phone's own voices | Built in | No download, but plainer. Playing with the screen off is unconfirmed. |
 
+### Playing audiobook files
+
+| Project | Licence | Why, and why not |
+|---|---|---|
+| **music-metadata** 13.10.0 (in use) | MIT | Reads the titles, numbers and chapters in MP3 and M4B files. Pinned, and shut in a worker of its own. Joining and cutting the sound is the app's own code: `audiobooks.md`. |
+| **Parakeet TDT-CTC 110M** (in use) | CC BY 4.0 | Writes down the last 30 seconds on the phone, with punctuation and capitals. The figures are in `audiobooks.md`. English only. |
+
 ### Saving passages
 
 | Project | Licence | Why, and why not |
@@ -127,8 +136,7 @@ unless the owner chooses the AGPL for Library.
 The phone makes the sound as the reader listens, so any EPUB can start at once
 (R2). If no voice is good or fast enough on the phone, a Mac makes the whole book
 beforehand with one narrator, and the finished file is copied to the phone and
-added there (R1). A long book is hundreds of megabytes, and GitHub refuses files
-over 100 MB, so audiobooks don't go in the vault.
+added there, like any audiobook (R1).
 
 ## Project rules this would change
 
@@ -148,7 +156,8 @@ over 100 MB, so audiobooks don't go in the vault.
 4. **PDFs** in `raw/`: read them, and hear those that hold real words. When a book
    comes as both, the EPUB is better: its text fits the screen and reads aloud
    without guessing where paragraphs end. *Built in 0.7.0.*
-5. **Playing audiobook files**, and saving the last 30 seconds.
+5. **Playing audiobook files**, and saving the last 30 seconds. *Built in 0.8.0:
+   `audiobooks.md`.*
 6. **Loans:** links, Libby import, photos and sharing.
 
 ## Sources

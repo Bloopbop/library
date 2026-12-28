@@ -1,6 +1,6 @@
 type Kind = typeof WebAssembly.Memory;
 
-/** The least worth trying, in pages of 64 KB: 1 GB. The narrator uses under a quarter of that. */
+/** The least worth trying, in pages of 64 KB: 1 GB. The narrator uses under a quarter of that, and writing down a clip under half. */
 const LEAST = 16_384;
 
 /**

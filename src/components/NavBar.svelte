@@ -1,9 +1,10 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { href, type Section } from '../lib/router.svelte';
   import Icon, { type IconName } from './Icon.svelte';
 
   // The floating nav pill; Scan is the raised accent button in the middle.
-  let { section, fresh = 0 }: { section: Section; fresh?: number } = $props();
+  let { section, fresh = 0, children }: { section: Section; fresh?: number; children?: Snippet } = $props();
 
   const ITEMS: { section: Section; label: string; icon: IconName; to: string }[] = [
     { section: 'home', label: 'Library', icon: 'library', to: href({ name: 'home' }) },
@@ -15,6 +16,7 @@
 </script>
 
 <div class="navwrap">
+  {@render children?.()}
   <nav class="lib-nav" aria-label="Sections">
     {#each ITEMS as item (item.section)}
       <a
