@@ -12,8 +12,14 @@ every CI run.
 
 ## Waiting
 
-- **Reading and listening.** `docs/requirements.md` is a draft for the owner to
-  review. The reader is first to build, once the owner says whether the app may
-  read EPUBs from the vault's `raw/`.
+- **The reader (0.4.0)** is on a branch for the owner to test and merge. It opens
+  EPUBs from the vault's `raw/`, keeps the place, saves passages to the vault and
+  copies them for Claude. Only the phone can show whether selecting words with
+  Android's own handles and swiping between pages feel right.
+- **Passages on other shelves.** The app now sends a `note` for books on To read
+  and Read, not only the desk. The owner should check that the vault's
+  `screening-room-inbox` skill files those.
+- **Listening** comes next: `docs/requirements.md`, step 2.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested
-  edits for 0.3.2, which is now live, so they can be accepted.
+  edits for 0.3.2, which is now live, so they can be accepted. It needs a part on
+  the reader once 0.4.0 is live.

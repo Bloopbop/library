@@ -15,11 +15,14 @@ const appVersion = `${version} (${env.GITHUB_SHA?.slice(0, 7) ?? 'local'})`;
 
 // The only hosts the app talks to: GitHub for the vault, Open Library for
 // book lookups. Covers are plain images, from Open Library and wherever the
-// vault's cover_url points.
+// vault's cover_url points. blob: is for the pages, styles and fonts of an open
+// EPUB. Never add it to script-src: a book's scripts could read the token.
 const csp = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' blob:",
+  "font-src 'self' blob: data:",
+  "frame-src blob:",
   "img-src 'self' data: blob: https:",
   "connect-src 'self' https://api.github.com https://openlibrary.org",
   "worker-src 'self'",
@@ -42,12 +45,32 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/**
+ * foliate-js shows a book's pages in a frame allowed to run scripts, to work
+ * around a Safari bug. This app runs in Chrome, which doesn't need that, so the
+ * permission is taken away: nothing in a book can run. Fails if the line moves.
+ */
+function noScriptsInBooks(): Plugin {
+  const allowed = 'allow-same-origin allow-scripts';
+  return {
+    name: 'library-no-scripts-in-books',
+    transform(code, id) {
+      if (!/foliate-js\/(paginator|fixed-layout)\.js/.test(id)) return;
+      if (!code.includes(allowed)) this.error(`${id} no longer sets "${allowed}": check how it frames a book's pages.`);
+      return { code: code.replace(allowed, 'allow-same-origin'), map: null };
+    },
+  };
+}
+
 export default defineConfig({
   base,
+  // Served as it is in development too, so the change above always applies.
+  optimizeDeps: { exclude: ['foliate-js'] },
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [
     svelte(),
     contentSecurityPolicy(),
+    noScriptsInBooks(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/*.png'],
@@ -70,6 +93,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Parts of foliate-js for formats and features the app doesn't use.
+        globIgnores: ['**/{mobi,fb2,comic-book,fflate,search,tts}-*.js'],
         cleanupOutdatedCaches: true,
         // Vault reads and writes always go to the network. Covers are left to
         // the browser's own cache: opaque images would count as megabytes each.

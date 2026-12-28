@@ -17,6 +17,9 @@
     sync: 'M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4',
     torch: 'M8 3h8l-1.5 6H9.5zM9.5 9h5v11a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1zM12 13v3',
     external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+    open: 'M12 7c-2-1.6-4.6-2-8-2v13c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V5c-3.4 0-6 .4-8 2zM12 7v13',
+    contents: 'M4 6h.01M8 6h12M4 12h.01M8 12h12M4 18h.01M8 18h8',
+    copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     sort: 'M7 4v16M3.5 16.5L7 20l3.5-3.5M13 6h8M13 11h6M13 16h4',
   } as const;
   export type IconName = keyof typeof PATHS;

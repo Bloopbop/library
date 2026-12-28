@@ -2,8 +2,9 @@ import { GitHubError } from './github';
 import { localIso } from './notes';
 import * as store from './store';
 import type { OutboxItem, Settings } from './store';
-import { flush, loadCached, queue, sync, takeBack as withdraw } from './sync';
-import type { Action, AppNote, BookRef, Vault } from './types';
+import { epubFor } from './epubs';
+import { fetchEpub, flush, loadCached, queue, sync, takeBack as withdraw } from './sync';
+import type { Action, AppNote, Book, BookRef, EpubFile, Vault } from './types';
 import { noteMatches, VaultIndex } from './vault';
 
 /** A note on its way to Claude: still on the phone, or waiting in the vault's inbox/. */
@@ -112,8 +113,11 @@ class AppState {
     if (result.error && !result.retryable) this.error = result.error;
   }
 
-  /** Records an action: into the outbox at once, to the vault as soon as it can be sent. */
-  async act(action: Action, ref: BookRef, extra: Partial<AppNote> = {}): Promise<void> {
+  /**
+   * Records an action: into the outbox at once, to the vault as soon as it can be sent.
+   * `said` replaces the usual confirmation; `undone` runs if the note is taken back from it.
+   */
+  async act(action: Action, ref: BookRef, extra: Partial<AppNote> = {}, { said, undone }: { said?: string; undone?: () => void } = {}): Promise<void> {
     const note: AppNote = {
       action,
       title: ref.title,
@@ -126,9 +130,9 @@ class AppState {
     };
     const item = await queue(note);
     this.outbox = await store.outbox.all();
-    this.say(`${CONFIRM[action]}: ${note.title}`, () => {
+    this.say(said ?? `${CONFIRM[action]}: ${note.title}`, async () => {
       const current = this.waiting.find((w) => w.id === item.id || (w.note.sent === note.sent && w.note.title === note.title));
-      if (current) void this.takeBack(current);
+      if (current && (await this.takeBack(current))) undone?.();
     });
     if (this.settings && this.vault?.branch && this.online) {
       try {
@@ -139,8 +143,9 @@ class AppState {
     }
   }
 
-  async takeBack(waiting: Waiting): Promise<void> {
-    if (!this.settings) return;
+  /** Withdraws a note. False if it couldn't be, or Claude had already filed it. */
+  async takeBack(waiting: Waiting): Promise<boolean> {
+    if (!this.settings) return false;
     try {
       const result = await withdraw(this.settings, this.vault?.branch ?? '', waiting);
       this.outbox = await store.outbox.all();
@@ -148,9 +153,31 @@ class AppState {
         this.setVault({ ...this.vault, inbox: this.vault.inbox.filter((f) => f.path !== waiting.path) });
       }
       this.say(result === 'removed' ? `Taken back: ${waiting.note.title}` : 'Claude had already filed that note. Mention it in your next session.');
+      return result === 'removed';
     } catch (error) {
       this.say(`Couldn't take it back: ${message(error)}`);
+      return false;
     }
+  }
+
+  /** The book's EPUB in the vault's raw/ folder: the one chosen for it, or the one named after it. */
+  epubOf(book: Book): EpubFile | undefined {
+    return epubFor(book, this.vault?.epubs ?? [], this.prefs.epubs?.[book.slug]);
+  }
+
+  async chooseEpub(slug: string, path: string): Promise<void> {
+    await this.setPrefs({ epubs: { ...this.prefs.epubs, [slug]: path } });
+  }
+
+  /** Opens a book from this phone, or fetches it from the vault first. */
+  async openEpub(epub: EpubFile, progress: (fraction: number) => void): Promise<Blob> {
+    if (!this.settings) throw new Error('Connect the vault in Settings first.');
+    return fetchEpub(this.settings, epub, progress);
+  }
+
+  async setPrefs(change: Partial<store.Prefs>): Promise<void> {
+    this.prefs = { ...this.prefs, ...change };
+    await store.prefs.set(this.prefs);
   }
 
   /** Notes waiting for this book. */
@@ -190,7 +217,7 @@ class AppState {
     await store.prefs.set(this.prefs);
   }
 
-  /** Deletes this app's data on this phone: token, cached vault, unsent notes. */
+  /** Deletes this app's data on this phone: token, cached vault, unsent notes, books and places in them. */
   async forget(): Promise<void> {
     await store.forgetAll();
     this.settings = null;

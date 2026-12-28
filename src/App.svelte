@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte';
   import ActionSheet from './components/ActionSheet.svelte';
   import NavBar from './components/NavBar.svelte';
-  import { router, sectionOf, type Section } from './lib/router.svelte';
+  import { isBook, router, sectionOf, type Section } from './lib/router.svelte';
   import { app } from './lib/state.svelte';
   import { freshFeed } from './lib/views';
   import BookPage from './views/BookPage.svelte';
@@ -21,7 +21,7 @@
   const fresh = $derived(freshFeed().length);
   // A book page keeps the nav on the section it was opened from; opened from a link, on its own shelf.
   const section = $derived.by((): Section => {
-    if (route.name !== 'book') return sectionOf(route);
+    if (!isBook(route)) return sectionOf(route);
     if (router.from) return router.from;
     return app.index?.book(route.slug)?.shelf === 'reading' ? 'home' : 'shelf';
   });
@@ -64,6 +64,14 @@
       <Scan />
     {:else if route.name === 'rate'}
       <RateRun />
+    {:else if route.name === 'read'}
+      {#await import('./views/Reader.svelte')}
+        <p class="empty">Opening the reader…</p>
+      {:then { default: Reader }}
+        {#key route.slug}<Reader slug={route.slug} />{/key}
+      {:catch}
+        <p class="empty">The reader couldn't be loaded. Close Library and open it again.</p>
+      {/await}
     {:else if route.name === 'book'}
       {#key route.slug}<BookPage slug={route.slug} />{/key}
     {:else}
@@ -72,7 +80,7 @@
   {/if}
 </main>
 
-{#if app.settings}
+{#if app.settings && route.name !== 'read'}
   <NavBar {section} {fresh} />
 {/if}
 

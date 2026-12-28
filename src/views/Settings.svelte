@@ -1,10 +1,10 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import { deviceCheck, type CheckResult } from '../lib/check';
-  import { ago, plural } from '../lib/format';
+  import { ago, megabytes, plural } from '../lib/format';
   import { parseRepo } from '../lib/github';
   import { app, message } from '../lib/state.svelte';
-  import type { Prefs } from '../lib/store';
+  import { epubs, type Prefs } from '../lib/store';
 
   const settings = $derived(app.settings);
 
@@ -17,6 +17,17 @@
   let checking = $state(false);
   let checks = $state.raw<CheckResult[]>([]);
   let confirmForget = $state(false);
+
+  let kept = $state.raw({ count: 0, bytes: 0 });
+  async function countKept() {
+    const all = await epubs.all();
+    kept = { count: all.length, bytes: all.reduce((sum, e) => sum + e.file.size, 0) };
+  }
+  void countKept();
+  async function removeKept() {
+    for (const { sha } of await epubs.all()) await epubs.delete(sha);
+    await countKept();
+  }
 
   const unsent = $derived(app.outbox.filter((i) => i.state !== 'sent'));
   const books = $derived(app.vault?.books ?? []);
@@ -150,6 +161,19 @@
     </div>
   </section>
 
+  <section class="card block-card" data-testid="books-card">
+    <h2 class="label">Books to read here</h2>
+    {#if app.vault?.epubs.length}
+      <p class="body">{plural(app.vault.epubs.length, 'EPUB')} in the vault's raw folder.</p>
+    {:else}
+      <p class="meta">None yet. Add an EPUB to the vault's raw folder, and its book page gets an Open the book button.</p>
+    {/if}
+    {#if kept.count}
+      <p class="meta">{plural(kept.count, 'book')} kept on this phone, {megabytes(kept.bytes)}. Removing the copies keeps your place and passages.</p>
+      <button class="lib-btn" onclick={removeKept}>Remove the copies</button>
+    {/if}
+  </section>
+
   <section class="card block-card">
     <h2 class="label">Notes for Claude</h2>
     {#if unsent.length}<p class="body">{plural(unsent.length, 'note')} on this phone, not sent yet.</p>{:else}<p class="meta">Everything has been sent.</p>{/if}
@@ -173,7 +197,7 @@
     <h2 class="label">About</h2>
     <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. Open Library's data is free to reuse (CC0).</p>
     {#if confirmForget}
-      <p class="notice">This deletes the token, the cached vault and any unsent notes from this phone. The vault itself isn't touched.</p>
+      <p class="notice">This deletes the token, the cached vault, any unsent notes, and the books, places and passages kept on this phone. The vault itself isn't touched.</p>
       <div class="row">
         <button class="lib-btn lib-btn-secondary" onclick={forget}>Forget it</button>
         <button class="lib-btn lib-btn-quiet" onclick={() => (confirmForget = false)}>Keep</button>

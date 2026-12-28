@@ -14,6 +14,12 @@
     waiting: 'waiting for Claude',
   };
 
+  // Reading can leave a row of notes for one book. More than two share a chip until it's opened.
+  let open = $state(false);
+  const plain = $derived(showTitle ? [] : notes.filter((w) => w.note.action === 'note' && !w.error));
+  const folded = $derived(!open && plain.length > 2);
+  const shown = $derived(folded ? notes.filter((w) => !plain.includes(w)) : notes);
+
   let busy = $state('');
   async function takeBack(w: Waiting) {
     busy = w.key;
@@ -24,7 +30,14 @@
 
 {#if notes.length}
   <div class="chips">
-    {#each notes as w (w.key)}
+    {#if folded}
+      <span class="lib-wait" data-testid="waiting">
+        <Icon name="clock" size={16} />
+        <span>{plain.length} notes · on their way to Claude</span>
+        <button type="button" onclick={() => (open = true)}>Show</button>
+      </span>
+    {/if}
+    {#each shown as w (w.key)}
       <span class="lib-wait" class:is-queued={w.state === 'queued' || w.state === 'failed'} data-testid="waiting">
         <Icon name={w.state === 'queued' || w.state === 'failed' ? 'sync' : 'clock'} size={16} />
         <span>

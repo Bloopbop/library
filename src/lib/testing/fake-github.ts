@@ -80,6 +80,7 @@ export class FakeGitHub {
       const sha = path.slice('/git/blobs/'.length);
       const text = [...this.files.values()].find((t) => gitSha(t) === sha);
       if (text == null) return json(404, { message: 'Not Found' });
+      if (new Headers(init.headers).get('Accept')?.includes('raw')) return new Response(text);
       return json(200, { sha, content: Buffer.from(text, 'utf8').toString('base64'), encoding: 'base64' });
     }
     if (path.startsWith('/contents/')) {

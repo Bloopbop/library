@@ -1,7 +1,8 @@
 import { GitHub, GitHubError, type TreeEntry, type VaultRepo } from './github';
 import { commitMessage, noteText, notePath } from './notes';
-import { blobs, outbox, syncState, type OutboxItem, type SyncState } from './store';
-import type { AppNote, Vault } from './types';
+import { isEpub } from './epubs';
+import { blobs, epubs, outbox, syncState, type OutboxItem, type SyncState } from './store';
+import type { AppNote, EpubFile, Vault } from './types';
 import { buildVault, isVaultFile } from './vault';
 
 /** One thing at a time against the vault: sending, taking back and syncing never overlap. */
@@ -48,9 +49,11 @@ export function sync(repo: VaultRepo): Promise<Vault> {
         texts.set(entry.sha, text);
       },
     );
-    const state: SyncState = { branch, treeSha: tree.sha, syncedAt: new Date().toISOString(), files: wanted.map(({ path, sha }) => ({ path, sha })) };
+    const listed = tree.entries.filter((e) => e.type === 'blob' && isEpub(e.path)).map(({ path, sha, size = 0 }) => ({ path, sha, size }));
+    const state: SyncState = { branch, treeSha: tree.sha, syncedAt: new Date().toISOString(), files: wanted.map(({ path, sha }) => ({ path, sha })), epubs: listed };
     await syncState.set(state);
     await blobs.keepOnly(new Set(wanted.map((e) => e.sha)));
+    if (!tree.truncated) await dropRemoved(listed);
     await settle(new Set(wanted.map((e) => e.path)), startedAt);
     const vault = buildVault(
       wanted.map(({ path, sha }) => ({ path, sha, text: texts.get(sha)! })),
@@ -72,6 +75,28 @@ async function settle(paths: Set<string>, listedAt: string): Promise<void> {
     if (item.state !== 'sent' || !item.sentAt) continue;
     if (paths.has(item.path) ? item.sentAt <= listedAt : item.sentAt <= grace) await outbox.delete(item.id);
   }
+}
+
+/** Drops this phone's copies of books that are no longer in the vault. */
+async function dropRemoved(listed: EpubFile[]): Promise<void> {
+  const inVault = new Set(listed.map((e) => e.sha));
+  for (const { sha } of await epubs.all()) if (!inVault.has(sha)) await epubs.delete(sha);
+}
+
+/**
+ * A book from the vault's raw/ folder: this phone's copy, or fetched and kept.
+ * It doesn't queue behind syncs and notes, so a long download holds nothing up.
+ */
+export async function fetchEpub(repo: VaultRepo, epub: EpubFile, progress?: (fraction: number) => void): Promise<Blob> {
+  const kept = await epubs.get(epub.sha);
+  if (kept) return kept.file;
+  const file = await new GitHub(repo).bytes(epub.sha, epub.size, progress);
+  const start = await file.slice(0, 40).text();
+  if (start.startsWith('version https://git-lfs')) throw new Error('The vault holds only a pointer to this book (Git LFS), not the book itself. Add the EPUB to raw/ as an ordinary file.');
+  if (!start.startsWith('PK')) throw new Error("This file isn't an EPUB, though its name says so.");
+  // A phone too full to keep it can still show it this time.
+  await epubs.put({ sha: epub.sha, path: epub.path, file }).catch(() => {});
+  return file;
 }
 
 async function pool<T>(items: T[], size: number, task: (item: T) => Promise<void>): Promise<void> {

@@ -1,16 +1,28 @@
 <script lang="ts">
   import BookCover from '../components/BookCover.svelte';
   import Icon from '../components/Icon.svelte';
+  import EpubPicker from '../components/EpubPicker.svelte';
   import WaitingChips from '../components/WaitingChips.svelte';
-  import { capitalise, daysSince, half, plural, refOf, shortDate } from '../lib/format';
+  import { capitalise, daysSince, half, megabytes, plural, refOf, shortDate } from '../lib/format';
+  import { whereIn } from '../lib/passages';
   import { href, router, type Route } from '../lib/router.svelte';
   import { app } from '../lib/state.svelte';
+  import { epubs, reading, type Reading } from '../lib/store';
   import { tone } from '../lib/tones';
   import { closing, pendingRating } from '../lib/views';
 
   let { slug }: { slug: string } = $props();
 
   const book = $derived(app.index?.book(slug));
+  const epub = $derived(book && app.epubOf(book));
+  let place = $state.raw<Reading>();
+  let kept = $state(false);
+  let picking = $state(false);
+  $effect(() => {
+    void reading.get(slug).then((r) => (place = r));
+    if (epub) void epubs.get(epub.sha).then((e) => (kept = !!e));
+  });
+
   const LEDGE = { reading: 'is-reading', 'to-read': 'is-toread', read: 'is-read' } as const;
 
   // Back returns to the page this was opened from; opened from a link, to the book's own shelf.
@@ -75,6 +87,19 @@
       {#if about}<p class="meta" data-testid="about">{about}</p>{/if}
     </div>
 
+    {#if epub}
+      <div class="pad open-epub" data-testid="epub">
+        <a class="lib-btn lib-btn-secondary wide" href={href({ name: 'read', slug: book.slug })}><Icon name="open" /> Open the book</a>
+        <p class="meta file-line">
+          <span>{place?.cfi ? whereIn(place) : `EPUB, ${megabytes(epub.size)}`}{#if kept}{' '}· kept on this phone{/if}</span>
+          {#if (app.vault?.epubs.length ?? 0) > 1}<button class="linkish" onclick={() => (picking = true)}>Change file</button>{/if}
+        </p>
+      </div>
+    {:else if app.vault?.epubs.length}
+      <div class="pad" data-testid="epub"><button class="lib-btn wide" onclick={() => (picking = true)}>Choose its EPUB</button></div>
+    {/if}
+    {#if picking}<EpubPicker {book} current={epub?.path} onclose={() => (picking = false)} />{/if}
+
     {#if notes.length}<div class="pad"><WaitingChips {notes} /></div>{/if}
 
     {#if book.shelf === 'reading' && !closing(notes)}
@@ -91,7 +116,7 @@
           <button class="lib-btn" onclick={() => (app.ask = { action: 'rate', ref: refOf(book) })}>Change rating</button>
         {/if}
       </div>
-    {:else if book.shelf === 'to-read' && !notes.length}
+    {:else if book.shelf === 'to-read' && notes.every((w) => w.note.action === 'note')}
       <div class="row pad actions">
         <button class="lib-btn lib-btn-primary" onclick={() => (app.ask = { action: 'start', ref: refOf(book) })}>Start reading</button>
         <button class="lib-btn lib-btn-quiet" onclick={() => (app.ask = { action: 'pass', ref: refOf(book) })}>Not for me</button>

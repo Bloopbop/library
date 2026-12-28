@@ -4,7 +4,8 @@ A phone app for **obsidian_books**, an Obsidian reading vault kept on GitHub
 (the `book_brain` repository) and looked after by Claude. It shows the vault as
 a bookcase: the books on the desk, the to-read shelf, the read shelf as spines
 with your 1–10 ratings, the scout's picks and the ones you passed on. A barcode
-scanner adds books from the shop or the shelf.
+scanner adds books from the shop or the shelf. Books whose EPUB is in the vault's
+`raw/` folder open in the app, where you can save passages.
 
 The app has no recommender of its own and never edits the wiki. Every action
 (want, hold or pass on a pick; start, note, finish or stop a book; add a
@@ -17,6 +18,24 @@ Until then the app shows each note as waiting, with Undo.
 Barcode scanning uses the phone's own barcode reader (Chrome on Android); book
 details and covers come from [Open Library](https://openlibrary.org). It costs
 nothing to run: GitHub Pages hosts it and GitHub holds the vault.
+
+## Reading a book
+
+Put an unlocked EPUB (one without a shop's or library's copy protection) in the
+vault's `raw/` folder, sync, and its book page gets *Open the book*. The app
+finds the file by its name: the title, with or without the author, or the book's
+slug. If it can't tell, choose the file on the book page. GitHub takes files up to
+100 MB.
+
+- Tap the sides of the page, or swipe, to turn it. The app keeps your place, and
+  a copy of the book for reading offline.
+- Select words, then *Save passage* to send them to the vault with a thought, or
+  *Copy for Claude* to take them into a chat, with the book, the chapter and a
+  request not to give away what comes next.
+- The contents button has the chapters, your passages and the text size.
+
+Places, highlights and copies stay on the phone. Books are shown with
+[foliate-js](https://github.com/johnfactotum/foliate-js) (MIT licence).
 
 ## Setting it up
 
@@ -45,7 +64,9 @@ nothing to run: GitHub Pages hosts it and GitHub holds the vault.
   Library. Covers load from Open Library's cover service.
 - The app reads only the files it shows (`wiki/currently-reading/`,
   `wiki/to-be-read/`, `wiki/shelved/`, `feed/latest.md`, `dismissed.csv`,
-  `inbox/`). It never fetches `raw/`.
+  `inbox/`) and the names of the EPUBs in `raw/`. It fetches an EPUB only when
+  you open that book, and nothing else in `raw/`.
+- Nothing inside a book can run or reach the internet from the app.
 - Several GitHub Pages projects under one account share one web address, so
   the browser treats them as one site. *Forget this vault* in Settings deletes
   only this app's data.
@@ -81,7 +102,8 @@ Esther's chapters carried it.
 `action` is one of `watch`, `pass`, `hold`, `start`, `note`, `finish`,
 `abandon`, `add`, `read` or `rate`. The format is the one the vault's
 `screening-room-inbox` skill reads. `rate` is a rating for a book already on
-the Read shelf, new or changed.
+the Read shelf, new or changed. A saved passage is a `note`: the words as a
+quotation, then your thought, with the place in `progress`.
 
 ## Development
 
@@ -92,5 +114,6 @@ npm run check                                # svelte-check and TypeScript
 npm test                                     # unit tests (vitest), on the sample vault
 npm run coverage                             # the same, writing coverage/lcov.info (CI sends it to Repowise)
 BASE_PATH=/library/ npm run build            # production build in dist/
-python3 tests/e2e/companion.py /tmp/shots    # browser test: see tests/e2e/README.md
+python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/README.md
+python3 tests/e2e/reader.py /tmp/shots       # the reader's; the two can run at once
 ```

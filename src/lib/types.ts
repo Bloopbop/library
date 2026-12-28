@@ -95,8 +95,16 @@ export interface Vault {
   feed: FeedEntry[];
   dismissed: Dismissal[];
   inbox: InboxFile[];
+  epubs: EpubFile[];
   /** Files that couldn't be read, with the reason. */
   problems: string[];
+}
+
+/** An EPUB in the vault's raw/ folder. Listed at each sync, fetched only when the reader opens it. */
+export interface EpubFile {
+  path: string;
+  sha: string;
+  size: number;
 }
 
 /** Title and author, and the slug when known: enough to find a book in the vault. */

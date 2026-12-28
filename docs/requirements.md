@@ -1,8 +1,8 @@
 # Requirements: reading and listening
 
-Draft, 2026-12-28. Nothing here is built. It says what Library should become:
-the place the reader reads, listens and saves passages, using books they already
-have or can borrow.
+Draft, 2026-12-28. It says what Library should become: the place the reader reads,
+listens and saves passages, using books they already have or can borrow. The first
+part, the EPUB reader, is built in 0.4.0; each requirement below says what is.
 
 ## Settled
 
@@ -14,7 +14,8 @@ have or can borrow.
   it already knows the words being spoken, so nothing needs matching.
 - **Everything is free.** No paid voices and no paid calls to Claude. A feature
   that can't be free isn't built.
-- **EPUBs live where Claude can read them.**
+- **EPUBs live in the vault's `raw/` folder**, where Claude can read them. Library
+  fetches one when the reader opens that book.
 - **One narrator reads the whole book.** A full cast was tried on a Mac on
   2026-12-28 and dropped: the voices were at different volumes, and the
   handovers between narrator and characters were awkward.
@@ -40,6 +41,7 @@ have or can borrow.
 
 - **R1.** Open an EPUB from the place Claude reads it, and keep a copy on the phone
   for offline use. Add audiobook files from the phone; those stay on the phone.
+  *EPUBs: built in 0.4.0.*
 - **R2.** Start any EPUB as audio at any time, offline and with the screen off.
 - **R3.** Each book page shows every way to get that book and opens the right app.
 - **R4.** Each format keeps its own bookmark. A bookmark can be sent on its own,
@@ -55,14 +57,16 @@ R6 and R7, the full cast, were dropped.
 ### Passages
 
 - **R8.** Save a passage by highlighting, by saying "save that", by photo, or by
-  sharing text from another app.
+  sharing text from another app. *Highlighting: built in 0.4.0.*
 - **R9.** Add a thought by voice or typing. The passage, its place and the thought
-  go to the vault's `inbox/` as one note for Claude to file.
+  go to the vault's `inbox/` as one note for Claude to file. *Typing: built in
+  0.4.0.*
 
 ### Asking Claude
 
 - **R10.** "Copy for Claude" on any passage: one tap copies the words, the book and
-  the chapter, with a request not to give away anything beyond that point.
+  the chapter, with a request not to give away anything beyond that point. *Built in
+  0.4.0.*
 
 ### Later, only if free
 
@@ -74,13 +78,13 @@ R6 and R7, the full cast, were dropped.
 
 Versions, dates and licences of packages were read from npm and PyPI on
 2026-12-28. Notes on GitHub projects come from search summaries of their pages.
-None has been run on the phone.
+None has been run on the phone yet.
 
 ### Showing EPUBs
 
 | Project | Licence | Why, and why not |
 |---|---|---|
-| **foliate-js** 1.0.1 (first choice) | MIT | Small, with no required dependencies. Has highlighting, exact positions, search and text split for narration. Its README calls it unstable, so pin a version. |
+| **foliate-js** 1.0.1 (in use) | MIT | Small, with no required dependencies. Has highlighting, exact positions, search and text split for narration. Its README calls it unstable, so it is pinned to this version. |
 | Readium navigator 2.19.1 | BSD-3-Clause | Updated this month and built by an established project. Not yet compared in detail. |
 | epub.js 0.3.93 | BSD-2-Clause | Widely used, but its last release was in 2022. |
 | Readest | AGPL-3.0 | A finished, free Android reader built on foliate-js. Reads aloud with the screen off and exports highlights as Markdown or JSON. Good to use now and to learn from. |
@@ -116,32 +120,22 @@ over 100 MB, so audiobooks don't go in the vault.
 ## Project rules this would change
 
 - The app would contact new hosts to download voices, so the content security
-  policy in `vite.config.ts` needs them, and needs to let book pages load from
-  `blob:` addresses. Scripts inside books must stay blocked: the GitHub token is
-  kept at the same address.
-- If EPUBs live in the vault's `raw/`, the rule that the app never fetches `raw/`
-  becomes: it fetches one EPUB from there when the reader opens that book.
+  policy in `vite.config.ts` needs them. Scripts inside books must stay blocked:
+  the GitHub token is kept at the same address.
 - Books, generated audio and saved passages never go into this repository or
   onto the site.
-- Passages can start as ordinary notes: the words as a quotation, the thought
-  below, and the place in the note's `progress`. A bookmark sent without words is
-  new to the note format, which is defined here and in the vault, so both change
-  together.
+- A bookmark sent without words is new to the note format, which is defined here
+  and in the vault, so both change together. Passages are ordinary notes and
+  changed nothing.
 
 ## Order of work
 
 1. **Reader and passages:** open an EPUB, highlight, save to the vault, Copy for
-   Claude.
+   Claude. *Built in 0.4.0.*
 2. **Listening at once:** test Pocket TTS, Supertonic, Kokoro and the phone's own
    voices on the phone, including with the screen off, then build on the best.
 3. **Playing audiobook files**, and saving the last 30 seconds.
 4. **Loans:** links, Libby import, photos and sharing.
-
-## Still to decide
-
-- Whether the app may read EPUBs from the vault's `raw/`. It is suggested because
-  the vault is private, Claude already works in it, and the app already has
-  access to it.
 
 ## Sources
 

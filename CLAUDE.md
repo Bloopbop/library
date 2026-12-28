@@ -4,9 +4,10 @@ A phone app for the reader's Obsidian reading vault, **obsidian_books**, kept
 on GitHub as the private `book_brain` repository and looked after by Claude.
 The app reads the vault from GitHub with a fine-grained token kept on the
 phone. It shows the shelves (desk, to read, read with 1–10 ratings, passed),
-the scout's picks, and a barcode scanner. Each action becomes a short
-note in the vault's `inbox/`, for Claude to file. The app has no recommender of
-its own and never edits the wiki.
+the scout's picks, a barcode scanner, and a reader for the EPUBs in the
+vault's `raw/` folder. Each action becomes a short note in the vault's `inbox/`,
+for Claude to file. The app has no recommender of its own and never edits the
+wiki.
 
 It is a Svelte 5 and TypeScript web app, built with Vite and installed from
 GitHub Pages (`/library/`). It's used in Chrome on an Android phone (a Galaxy
@@ -18,7 +19,7 @@ S24, 360 × 780 CSS pixels).
   request per change; never push to `main`. Merging redeploys the site, and
   the installed app updates itself.
 - Before opening a pull request, run `npm run check`, `npm test` and the
-  browser test (`tests/e2e/README.md`). Say in the pull request what ran and
+  two browser tests (`tests/e2e/README.md`). Say in the pull request what ran and
   how many checks passed.
 - `docs/status.md` lists what is waiting on someone. Keep it current.
 - For any question about this codebase, call a Repowise tool first (get_answer
@@ -52,8 +53,12 @@ S24, 360 × 780 CSS pixels).
   Feed headings may end in a marker such as ` *(contrarian)*`, which
   `parseFeed` keeps out of the author, as `feed.sh` does.
 - The app reads only `wiki/currently-reading/`, `wiki/to-be-read/`,
-  `wiki/shelved/`, `feed/latest.md`, `dismissed.csv` and `inbox/`. It never
-  fetches `raw/`.
+  `wiki/shelved/`, `feed/latest.md`, `dismissed.csv` and `inbox/`, and lists the
+  EPUBs in `raw/`. It fetches an EPUB only when the reader opens that book, then
+  keeps a copy on the phone. It fetches nothing else in `raw/`.
+- A saved passage is an ordinary `note`: the words as a quotation, the thought
+  below, and the chapter and percentage in `progress`. The highlight and the place
+  in the book stay on the phone.
 - `genre` is free text on to-be-read and currently-reading pages. The app
   shows nothing about books on hand: it leaves `on_hand` alone. The vault had a
   library page (`wiki/library/library.md`) until 2026-12-19; nothing reads it
@@ -71,7 +76,12 @@ S24, 360 × 780 CSS pixels).
 
 - The GitHub token stays on the phone (this app's IndexedDB) and goes only to
   `api.github.com`. Never commit, log or ask for it.
-- No vault data in this repository or on the site. Tests use
+- Nothing in a book may run or reach the network: its pages share the address
+  where the token is kept. Three layers see to that: the frame can't run scripts
+  (the `noScriptsInBooks` plugin in `vite.config.ts`), the app's content security
+  policy, and the page policy in `src/lib/epub.ts`. `tests/e2e/reader.py` opens a
+  hostile page to check. foliate-js is pinned to an exact version for this.
+- No vault data in this repository or on the site, books included. Tests use
   `tests/sample-vault`, written by hand; never copy pages from the real vault.
 - Open Library: at most one request a second, because browsers can't identify
   themselves. Its data is CC0; credit it where details are shown.
@@ -93,7 +103,8 @@ npm test                                     # unit tests (vitest), on the sampl
 npm run coverage                             # the same, writing coverage/lcov.info (CI sends it to Repowise)
 npm run tokens                               # design/tokens.json -> src/styles/tokens.css
 BASE_PATH=/library/ npm run build            # production build in dist/
-python3 tests/e2e/companion.py /tmp/shots    # browser test: see tests/e2e/README.md
+python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/README.md
+python3 tests/e2e/reader.py /tmp/shots       # the reader's; the two can run at once
 ```
 
 ## Where things are
@@ -101,18 +112,23 @@ python3 tests/e2e/companion.py /tmp/shots    # browser test: see tests/e2e/READM
 - `src/lib/github.ts`: the REST client (tree, blobs, create and delete files).
 - `src/lib/sync.ts`: syncing, the outbox of unsent notes, and taking notes back.
 - `src/lib/store.ts`: IndexedDB (settings, preferences, cached files, outbox,
-  cover and title lookups).
+  cover and title lookups, EPUB copies, places and passages).
 - `src/lib/vault.ts`: builds the vault from its files and finds a book across
   shelves, the feed and the dismissed list.
 - `src/lib/parse.ts`, `frontmatter.ts`: book pages, the feed and
   `dismissed.csv`. `src/lib/notes.ts`: the note format.
+- `src/lib/epubs.ts`: which file in `raw/` is which book. `epub.ts`: opens one
+  safely with foliate-js. `passages.ts`: a passage as a note and as text for
+  Claude. `book-styles.ts`: how pages look.
 - `src/lib/openlibrary.ts`, `scanner.ts`, `isbn.ts`: lookups and barcodes.
 - `src/lib/tones.ts`: spine tones and sizes from `spine_color`, pages and slug.
 - `src/lib/check.ts`: the device check. `src/lib/state.svelte.ts`: app state.
   `src/lib/views.ts`: what the screens derive from the vault.
 - `src/components/`: BookCover, Spine, Shelf, RatingControl, WaitingChips,
-  ActionSheet, NavBar, Icon.
+  ActionSheet, NavBar, Icon, and the reader's PassageSheet, ContentsSheet and
+  EpubPicker.
 - `src/views/`: Home (the Library screen), Shelves, BookPage, RateRun (Rate
-  older reads), Scout, Scan and Settings.
+  older reads), Reader (loaded only when a book is opened), Scout, Scan and
+  Settings.
 - `tests/sample-vault/` and `src/lib/testing/fake-github.ts`: the made-up vault
   and a fake GitHub API over it, for the unit tests.

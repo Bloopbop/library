@@ -7,23 +7,15 @@ Checks setup, reading the vault, every kind of note, taking notes back, Claude
 filing them, the Passed titles from Open Library, the dark theme, scanning, offline use, the device check, and that
 forgetting the vault leaves other apps' storage on the same site alone.
 """
-import base64, hashlib, json, os, re, subprocess, sys, tempfile, time
+import base64, re, sys, tempfile
 from pathlib import Path
-from urllib.parse import urlparse, parse_qs, unquote
+from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
+from harness import CHROME, OWNER, REPO, TOKEN, check, fake_github, finish, reply, sample_vault, serve
 
 SHOTS = Path(sys.argv[1]); SHOTS.mkdir(exist_ok=True)
 DIST = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix="e2e-dist-")
-APP = Path(__file__).resolve().parents[2]
-# The test was written against Google Chrome: CHROME_PATH, else the usual Linux install,
-# else Playwright's own Chromium (`python3 -m playwright install chromium`).
-CHROME = os.environ.get("CHROME_PATH") or ("/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None)
 PORT = 4201; URL = f"http://localhost:{PORT}/library/"
-OWNER, REPO, TOKEN = "reader", "vault", "test-token"
-
-results = []
-def check(name, ok, detail=""):
-    results.append((name, bool(ok))); print(f"{'PASS' if ok else 'FAIL'}  {name}{('  — ' + detail) if detail else ''}", flush=True)
 
 def isbn13(first12):
     total = sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(first12))
@@ -40,62 +32,11 @@ OL_BOOKS = {
     SAMPLE: {"key": "/works/OL3W", "title": "Pride and Prejudice", "author_name": ["Jane Austen"], "first_publish_year": 1813},
 }
 
-def git_sha(data: bytes):
-    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
-
-root = APP / "tests/sample-vault"
-repo = {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+repo = sample_vault()
 calls = []
 ol_calls = []
 state = {"offline_github": False}
-
-CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-        "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS"}
-
-def reply(route, status, data):
-    route.fulfill(status=status, headers={**CORS, "Content-Type": "application/json"}, body=json.dumps(data))
-
-def github(route):
-    req = route.request
-    if req.method == "OPTIONS":
-        return route.fulfill(status=204, headers=CORS)
-    if state["offline_github"]:
-        return route.abort("internetdisconnected")
-    url = urlparse(req.url)
-    prefix = f"/repos/{OWNER}/{REPO}"
-    if req.headers.get("authorization") != f"Bearer {TOKEN}":
-        return reply(route, 401, {"message": "Bad credentials"})
-    if not url.path.startswith(prefix):
-        return reply(route, 404, {"message": "Not Found"})
-    path = url.path[len(prefix):]
-    body = json.loads(req.post_data) if req.post_data else None
-    calls.append((req.method, path, body))
-    if req.method == "GET" and path == "":
-        return reply(route, 200, {"default_branch": "main"})
-    if req.method == "GET" and path == "/git/trees/main":
-        tree = [{"path": p, "type": "blob", "sha": git_sha(d)} for p, d in sorted(repo.items())]
-        return reply(route, 200, {"sha": git_sha("".join(t["path"] + t["sha"] for t in tree).encode()), "tree": tree, "truncated": False})
-    if req.method == "GET" and path.startswith("/git/blobs/"):
-        sha = path.rsplit("/", 1)[1]
-        for d in repo.values():
-            if git_sha(d) == sha:
-                return reply(route, 200, {"sha": sha, "encoding": "base64", "content": base64.b64encode(d).decode()})
-        return reply(route, 404, {"message": "Not Found"})
-    if path.startswith("/contents/"):
-        fp = unquote(path[len("/contents/"):])
-        if req.method == "PUT":
-            if fp in repo:
-                return reply(route, 422, {"message": "sha wasn't supplied"})
-            repo[fp] = base64.b64decode(body["content"])
-            return reply(route, 201, {"content": {"path": fp, "sha": git_sha(repo[fp])}})
-        if req.method == "DELETE":
-            if fp not in repo:
-                return reply(route, 404, {"message": "Not Found"})
-            if git_sha(repo[fp]) != body["sha"]:
-                return reply(route, 409, {"message": "does not match"})
-            del repo[fp]
-            return reply(route, 200, {"commit": {"sha": "c0ffee"}})
-    return reply(route, 404, {"message": "Not Found"})
+github = fake_github(repo, calls, state)
 
 def openlibrary(route):
     url = urlparse(route.request.url); q = parse_qs(url.query)
@@ -153,12 +94,7 @@ def newest(action):
     found = [p for p in note_files() if f"-{action}-" in p]
     return found[-1] if found else None
 
-subprocess.run(["npx", "vite", "build", "--outDir", DIST, "--emptyOutDir"], cwd=APP, env={**os.environ, "BASE_PATH": "/library/"},
-               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-server = subprocess.Popen(["npx", "vite", "preview", "--outDir", DIST, "--port", str(PORT), "--strictPort"], cwd=APP,
-                          env={**os.environ, "BASE_PATH": "/library/"},
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-time.sleep(3)
+server = serve(DIST, PORT)
 try:
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(
@@ -600,9 +536,6 @@ try:
         check("no page errors", not real_errors, "; ".join(real_errors[:3]))
         ctx.close()
 finally:
-    import signal
-    os.killpg(server.pid, signal.SIGTERM)
+    server.stop()
 
-failed = [n for n, ok in results if not ok]
-print(f"\n{len(results) - len(failed)}/{len(results)} passed")
-sys.exit(1 if failed else 0)
+finish()

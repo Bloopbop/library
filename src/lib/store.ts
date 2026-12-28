@@ -1,10 +1,11 @@
 // Everything the app keeps on the phone, in one IndexedDB database of its own.
 // Other apps on the same site keep theirs; "Forget this vault" deletes only this one.
 
-import type { AppNote } from './types';
+import type { Passage } from './passages';
+import type { AppNote, EpubFile } from './types';
 
 export const DB_NAME = 'library-app';
-const VERSION = 1;
+const VERSION = 2;
 
 export interface Settings {
   owner: string;
@@ -19,6 +20,10 @@ export interface Prefs {
   theme: 'auto' | 'light' | 'dark';
   /** Slugs of read books the reader doesn't remember well enough to rate: left out of the rating run. */
   notRemembered?: string[];
+  /** The EPUB the reader chose for a book, by the book's slug: a path in the vault's raw/. */
+  epubs?: Record<string, string>;
+  /** Text size in the reader, in pixels. */
+  textSize?: number;
 }
 
 /** A passed book's title and author, looked up once on Open Library from its slug. Empty title: no match. */
@@ -35,6 +40,25 @@ export interface SyncState {
   treeSha: string;
   syncedAt: string;
   files: { path: string; sha: string }[];
+  /** The EPUBs in raw/, listed but not fetched. Missing from syncs made before 0.4.0. */
+  epubs?: EpubFile[];
+}
+
+/** An EPUB kept on this phone since it was first opened. */
+export interface KeptEpub {
+  sha: string;
+  path: string;
+  file: Blob;
+}
+
+/** Where the reader is in a book, and the passages marked in it. Kept on this phone. */
+export interface Reading {
+  slug: string;
+  /** An EPUB CFI: a standard address for a spot in the book. */
+  cfi: string;
+  chapter: string;
+  fraction: number;
+  passages: Passage[];
 }
 
 export interface OutboxItem {
@@ -61,13 +85,19 @@ let opening: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
   opening ??= new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const d = request.result;
-      d.createObjectStore('kv');
-      d.createObjectStore('blobs');
-      d.createObjectStore('outbox', { keyPath: 'id' });
-      d.createObjectStore('covers', { keyPath: 'key' });
-      d.createObjectStore('titles', { keyPath: 'slug' });
+      if (event.oldVersion < 1) {
+        d.createObjectStore('kv');
+        d.createObjectStore('blobs');
+        d.createObjectStore('outbox', { keyPath: 'id' });
+        d.createObjectStore('covers', { keyPath: 'key' });
+        d.createObjectStore('titles', { keyPath: 'slug' });
+      }
+      if (event.oldVersion < 2) {
+        d.createObjectStore('epubs', { keyPath: 'sha' });
+        d.createObjectStore('reading', { keyPath: 'slug' });
+      }
     };
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
@@ -180,7 +210,19 @@ export const covers = {
   put: (value: CoverLookup) => write('covers', value),
 };
 
-/** Deletes this app's database: settings, token, cached vault, unsent notes and lookups. */
+export const epubs = {
+  get: (sha: string) => read<KeptEpub>('epubs', sha),
+  all: () => readAll<KeptEpub>('epubs'),
+  put: (value: KeptEpub) => write('epubs', value),
+  delete: (sha: string) => remove('epubs', sha),
+};
+
+export const reading = {
+  get: (slug: string) => read<Reading>('reading', slug),
+  put: (value: Reading) => write('reading', value),
+};
+
+/** Deletes this app's database: settings, token, cached vault, unsent notes, lookups, books and places. */
 export async function forgetAll(): Promise<void> {
   if (opening) (await opening).close();
   opening = null;
