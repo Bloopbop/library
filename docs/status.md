@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-28, version 0.7.0 is live at
+As of 2026-12-28, version 0.8.0 is live at
 `https://bloopbop.github.io/library/`. It opens EPUBs and PDFs from the vault's `raw/`,
 reads them aloud as Peter Yearsley or another narrator, keeps the place, saves
 passages to the vault and copies them for Claude. The installed app on the phone
@@ -16,6 +16,9 @@ Version 0.7.0 opens PDFs too: as words that can be marked and read aloud, or as 
 printed pages. It also mended the reading screen, which a long chapter name made wider
 than the phone.
 
+Version 0.8.0 plays audiobook files the owner adds on a book page, and saves the last 30
+seconds of one as a passage (`docs/audiobooks.md`).
+
 ## Waiting
 
 - **How fast the phone makes speech.** Listening reads on with the screen off
@@ -30,9 +33,7 @@ than the phone.
   on the page, tried on made-up books and four public ones. The owner opens a few of theirs, looks
   for joined or broken paragraphs, and says which. On the iPad, pinching a printed page
   larger can only be checked by hand.
-- **Version 0.8.0** waits to be merged: audiobook files the owner adds on a book page, with the
-  last 30 seconds saved as a passage (`docs/audiobooks.md`).
-- **A try with a real audiobook**, once 0.8.0 is live. It was tested with made-up sounds, and
+- **A try with a real audiobook.** 0.8.0 was tested with made-up sounds, and
   in Safari's engine on a computer only. On the phone: whether it plays on with the screen off, and how
   long the words of a clip take. On the iPad: whether a long book in MP3 files plays, whether
   its book page says that it's in parts, and whether it plays on when locked.
