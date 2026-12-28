@@ -21,7 +21,7 @@ python3 tests/e2e/companion.py /tmp/shots /tmp/dist    # optional: where to put 
 
 Run them from the repository root. Each builds the app with the `/library/` base,
 serves it with `vite preview` (ports 4201 to 4204), and prints one PASS or FAIL
-line per check (101, 36 and 39), saving screenshots of each screen. Each exits non-zero
+line per check (101, 36 and 40), saving screenshots of each screen. Each exits non-zero
 if any check fails. They use Google Chrome at `CHROME_PATH`, or `/usr/bin/google-chrome`, or else
 Playwright's own Chromium (`python3 -m playwright install chromium`).
 
@@ -64,6 +64,7 @@ Playwright's own Chromium (`python3 -m playwright install chromium`).
 - with a stand-in that hums: what is said and what is left out, the page turning with
   the voice and turned away from it, Pause, Back 15 seconds
 - another narrator and speed, for one book and for all, and hearing a sample
+- two quick taps on Listen starting one voice
 - the screen off: the sound neither stops nor ends
 - keeping the place, an error part way, and the end of the book
 - how the last listening went, even one cut off, and copying it

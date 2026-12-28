@@ -238,8 +238,10 @@ try:
         page.click("[data-testid=chapters] button:has-text('The Second Lamp')")
         page.locator("[data-testid=where]", has_text="The Second Lamp").wait_for()
         page.wait_for_timeout(400); so_far = len(said())
-        page.get_by_role("button", name="Listen").click()
+        sounds = page.evaluate("sounds.length")
+        page.get_by_role("button", name="Listen").evaluate("(button) => { button.click(); button.click(); }")
         until("the second chapter", f"() => said.length > {so_far} + 5")
+        check("two quick taps start one voice, not two", page.evaluate("sounds.length") == sounds + 1)
         check("it reads from the page shown, without page numbers or hidden words",
               texts()[so_far:so_far + 5] == ["The Second Lamp", "He met Saint Ives, at the door.", "“Is it late?”", "he asked.", "Paragraph two one."], str(texts()[so_far:so_far + 5]))
         page.click("[aria-label='Stop listening']")
