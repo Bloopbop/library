@@ -15,8 +15,9 @@ have or can borrow.
 - **Everything is free.** No paid voices and no paid calls to Claude. A feature
   that can't be free isn't built.
 - **EPUBs live where Claude can read them.**
-- **Full-cast books are made on a Mac** with Apple silicon, then played on the
-  phone.
+- **One narrator reads the whole book.** A full cast was tried on a Mac on
+  2026-12-28 and dropped: the voices were at different volumes, and the
+  handovers between narrator and characters were awkward.
 - **Conversation inside the app comes later**, and only if it can be free. Until
   then the reader pastes a passage into Claude, or asks Claude with the context.
 - **Open source first.** Use or learn from existing projects before writing
@@ -46,11 +47,10 @@ have or can borrow.
 
 ### Narration
 
-- **R5.** Choose the narrator, speed and style for each book.
-- **R6.** Full cast, for books prepared on a Mac: each character has their own voice
-  throughout the book, and a narrator reads the rest.
-- **R7.** The cast can be checked, and speakers and voices corrected, before the
-  whole book is made.
+- **R5.** Choose the narrator and speed for each book. The narrator reads whole
+  paragraphs, at an even volume, so the reading flows.
+
+R6 and R7, the full cast, were dropped.
 
 ### Passages
 
@@ -83,24 +83,16 @@ None has been run on the phone.
 | **foliate-js** 1.0.1 (first choice) | MIT | Small, with no required dependencies. Has highlighting, exact positions, search and text split for narration. Its README calls it unstable, so pin a version. |
 | Readium navigator 2.19.1 | BSD-3-Clause | Updated this month and built by an established project. Not yet compared in detail. |
 | epub.js 0.3.93 | BSD-2-Clause | Widely used, but its last release was in 2022. |
-| Readest | AGPL-3.0 | A finished, free Android reader built on foliate-js. Reads aloud with the screen off and exports highlights as Markdown or JSON. Good to use now and to learn from; no full cast found. |
+| Readest | AGPL-3.0 | A finished, free Android reader built on foliate-js. Reads aloud with the screen off and exports highlights as Markdown or JSON. Good to use now and to learn from. |
 
 ### Voices on the phone
 
 | Project | Licence | Why, and why not |
 |---|---|---|
-| **Supertonic 3** (test first) | Code MIT, voices OpenRAIL-M | About 40 to 80 times faster than speech on a laptop chip, by its maker's figures; no phone figures found. 10 voices, about a 400 MB download. |
-| **Kokoro** (kokoro-js 1.2.1) | Apache-2.0 | 28 English voices, so better for a cast. Model from about 86 MB. Slower: only rough estimates for phones like the S24. |
+| **Pocket TTS** 4.0.1 (test first) | Code MIT, voices vary | Its narrator was the one the owner preferred in the trial. Has smaller English models, and others have made versions that run in a browser. No phone figures found. |
+| **Supertonic 3** | Code MIT, voices OpenRAIL-M | About 40 to 80 times faster than speech on a laptop chip, by its maker's figures; no phone figures found. 10 voices, about a 400 MB download. |
+| **Kokoro** (kokoro-js 1.2.1) | Apache-2.0 | 28 English voices. Model from about 86 MB. Slower: only rough estimates for phones like the S24. |
 | The phone's own voices | Built in | No download, but plainer. Playing with the screen off is unconfirmed. |
-
-### Full cast
-
-| Project | Licence | Why, and why not |
-|---|---|---|
-| **kenkui** 10.2.1 (first choice on a computer) | Apache-2.0 | EPUB to a chaptered audiobook without a graphics card. Needs a Mac with Apple silicon: it depends on PyTorch 2.5 or later, which has no Intel Mac version. 95 voices, not cleared for commercial use. The cast can be corrected before it renders. Working out who speaks needs a language model, which can be a free local one. |
-| castbook | Not confirmed | Similar, also works without a graphics card, and can export text labelled by speaker. |
-| projectstoryvoice | AGPL-3.0 | Full-cast narration of EPUBs inside a browser. On phones it falls back to the phone's own voices because Kokoro may be too heavy. |
-| ModernBookNLP | Not confirmed | Works out who speaks each line without a large model. Its authors report 94.5% accuracy on novels. |
 
 ### Saving passages
 
@@ -113,20 +105,13 @@ The app's own code has no licence yet. Copying code from an AGPL project would
 bring that licence with it, so learn from those projects and copy nothing
 unless the owner chooses the AGPL for Library.
 
-## How a free full cast could work
+## How narration works
 
-1. **Who is speaking.** Claude reads the EPUB in a session and marks who says each
-   line, or a free language model on the Mac does it. kenkui keeps corrections in
-   a file beside the EPUB. Claude writing that file directly is untested.
-2. **Making it.** kenkui makes the audiobook on the Mac. The makers of its voices
-   report about six times faster than speech on a MacBook Air M4, so a 13-hour
-   book would take a little over two hours.
-3. **Getting it to the phone.** Copied straight to the phone and added there (R1).
-   A long book is hundreds of megabytes, and GitHub refuses files over 100 MB,
-   so audiobooks don't go in the vault.
-
-Listening at once to a book that hasn't been prepared uses a single voice on the
-phone (R2, R5).
+The phone makes the sound as the reader listens, so any EPUB can start at once
+(R2). If no voice is good or fast enough on the phone, a Mac makes the whole book
+beforehand with one narrator, and the finished file is copied to the phone and
+added there (R1). A long book is hundreds of megabytes, and GitHub refuses files
+over 100 MB, so audiobooks don't go in the vault.
 
 ## Project rules this would change
 
@@ -138,28 +123,25 @@ phone (R2, R5).
   becomes: it fetches one EPUB from there when the reader opens that book.
 - Books, generated audio and saved passages never go into this repository or
   onto the site.
-- Passages and bookmarks need fields in the note format, which is defined here
-  and in the vault. Both change together.
+- Passages can start as ordinary notes: the words as a quotation, the thought
+  below, and the place in the note's `progress`. A bookmark sent without words is
+  new to the note format, which is defined here and in the vault, so both change
+  together.
 
 ## Order of work
 
-1. **Full-cast trial on the Mac:** `tools/full-cast-trial.py` reads one scene with
-   a full cast and again with one narrator, using the voices kenkui uses. If it is
-   worth listening to, the next trial is one chapter of the owner's own EPUB in
-   kenkui.
-2. **Reader and passages:** open an EPUB, highlight, save to the vault, Copy for
+1. **Reader and passages:** open an EPUB, highlight, save to the vault, Copy for
    Claude.
-3. **Playing audiobook files**, including finished full-cast books, and saving the
-   last 30 seconds.
-4. **Listening at once:** test Supertonic, Kokoro and the phone's own voices on the
-   phone, including with the screen off, then build on the best.
-5. **Loans:** links, Libby import, photos and sharing.
+2. **Listening at once:** test Pocket TTS, Supertonic, Kokoro and the phone's own
+   voices on the phone, including with the screen off, then build on the best.
+3. **Playing audiobook files**, and saving the last 30 seconds.
+4. **Loans:** links, Libby import, photos and sharing.
 
 ## Still to decide
 
-- Whether the full cast is worth listening to, after the trial.
-- Exactly where EPUBs live. The vault's `raw/` is suggested: the vault is private,
-  Claude already works in it, and the app already has access to it.
+- Whether the app may read EPUBs from the vault's `raw/`. It is suggested because
+  the vault is private, Claude already works in it, and the app already has
+  access to it.
 
 ## Sources
 
@@ -167,14 +149,10 @@ phone (R2, R5).
   [Readium navigator](https://www.npmjs.com/package/@readium/navigator),
   [epub.js](https://www.npmjs.com/package/epubjs),
   [Readest](https://readest.com/docs/reading)
-- Voices: [Supertonic](https://pypi.org/project/supertonic/),
+- Voices: [Pocket TTS](https://pypi.org/project/pocket-tts/),
+  [Supertonic](https://pypi.org/project/supertonic/),
   [kokoro-js](https://www.npmjs.com/package/kokoro-js),
   [HeadTTS, for Kokoro's model sizes](https://www.npmjs.com/package/@met4citizen/headtts)
-- Full cast: [kenkui](https://pypi.org/project/kenkui/),
-  [Pocket TTS, its voices](https://pypi.org/project/pocket-tts/),
-  [castbook](https://github.com/preferedev/castbook),
-  [projectstoryvoice](https://github.com/DharmikKhuman/projectstoryvoice),
-  [ModernBookNLP paper](https://arxiv.org/pdf/2608.02359)
 - Services: [Libby's export](https://help.libbyapp.com/6151.htm),
   [Spotify's developer policy](https://developer.spotify.com/policy),
   [Chrome's on-device speech recognition](https://groups.google.com/a/chromium.org/g/blink-dev/c/P8P-x7AnC6I),

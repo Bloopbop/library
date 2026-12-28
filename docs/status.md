@@ -12,9 +12,8 @@ every CI run.
 
 ## Waiting
 
-- **The full-cast trial**, for the owner to run on a Mac and listen to:
-  `tools/full-cast-trial.py`. It has only been run with a stand-in voice.
 - **Reading and listening.** `docs/requirements.md` is a draft for the owner to
-  review. Two answers under "Still to decide" are the owner's.
+  review. The reader is first to build, once the owner says whether the app may
+  read EPUBs from the vault's `raw/`.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested
   edits for 0.3.2, which is now live, so they can be accepted.
