@@ -1,6 +1,11 @@
 # /// script
 # requires-python = ">=3.10,<3.15"
 # dependencies = ["pocket-tts==4.0.1", "numpy>=2"]
+#
+# [tool.uv]
+# # Libraries as they were when pocket-tts 4.0.1 came out (2026-10-21). It doesn't
+# # cap its own: tokenizers 1.0 (2026-12-15) stopped it loading.
+# exclude-newer = "2026-10-22T00:00:00Z"
 # ///
 """A short trial of full-cast narration, to run on a Mac with an Apple chip.
 
