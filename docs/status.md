@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-28, version 0.5.0 is live at
+As of 2026-12-28, version 0.5.1 is live at
 `https://bloopbop.github.io/library/`. It opens EPUBs from the vault's `raw/`,
 reads them aloud as Peter Yearsley or another narrator, keeps the place, saves
 passages to the vault and copies them for Claude. The installed app on the phone
@@ -13,10 +13,11 @@ every CI run.
 ## Waiting
 
 - **How fast the phone makes speech.** Listening reads on with the screen off
-  (confirmed on 0.5.0), but the copied result came without its details. After the
-  next listening on 0.5.1, Settings, Listening, *Copy for Claude* should have them.
-- **0.5.1** is on a branch for the owner to merge: a *Listen* stopped before its first
-  words no longer replaces those details, and two quick taps no longer start two voices.
+  (confirmed on 0.5.0), but the copied result came without its details, which 0.5.1
+  should fix. After the next listening, the owner pastes Settings, Listening, *Copy for
+  Claude* to Claude.
+- **Browser tests to add with the next change:** closing the book just before the voice
+  starts, and backing out of a *Listen* before the book has loaded.
 - **Next to build:** audiobook files, with the last 30 seconds saved as a passage
   (`docs/requirements.md`, step 3).
 - **The reader** needs a look on the phone: whether selecting words with Android's
