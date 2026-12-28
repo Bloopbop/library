@@ -1,7 +1,7 @@
 # Status
 
-As of 2026-12-28, version 0.6.0 is live at
-`https://bloopbop.github.io/library/`. It opens EPUBs from the vault's `raw/`,
+As of 2026-12-28, version 0.7.0 is live at
+`https://bloopbop.github.io/library/`. It opens EPUBs and PDFs from the vault's `raw/`,
 reads them aloud as Peter Yearsley or another narrator, keeps the place, saves
 passages to the vault and copies them for Claude. The installed app on the phone
 updates itself. The device check last passed on 0.1.0.
@@ -12,10 +12,9 @@ every CI run.
 
 Version 0.6.0 brought reading and listening to the owner's iPad, in Safari.
 
-Version 0.7.0, on the branch `claude/adoring-einstein-ud1xfb`, opens PDFs too: as words
-that can be marked and read aloud, or as their printed pages. It also mends the reading
-screen, which a long chapter name made wider than the phone. Its pull
-request waits for the owner to merge it.
+Version 0.7.0 opens PDFs too: as words that can be marked and read aloud, or as their
+printed pages. It also mended the reading screen, which a long chapter name made wider
+than the phone.
 
 ## Waiting
 
