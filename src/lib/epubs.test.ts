@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { epubFor, epubName, isEpub, isLocked } from './epubs';
+import { epubFor, epubName, isEpub, isLocked, loose } from './epubs';
 
 const files = (...paths: string[]) => paths.map((path) => ({ path, sha: path, size: 1 }));
 const book = (title: string, author: string, slug = '') => ({ title, author, slug });
@@ -40,6 +40,10 @@ describe('finding a book in raw/', () => {
     expect(epubFor(wanted, all, 'raw/Collected.epub')?.path).toBe('raw/Collected.epub');
     expect(epubFor(wanted, all, 'raw/gone.epub')?.path).toBe('raw/Bleak House - Charles Dickens.epub');
   });
+});
+
+it('notices EPUBs that are folders, as Apple Books exports some', () => {
+  expect(loose(['raw/Emma.epub/mimetype', 'raw/Emma.epub/OEBPS/one.xhtml', 'raw/Austen/Persuasion.epub/mimetype', 'raw/Middlemarch.epub', 'wiki/x.epub/y'])).toEqual(['Emma.epub', 'Persuasion.epub']);
 });
 
 describe('locked books', () => {

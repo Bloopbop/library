@@ -77,11 +77,11 @@ async function storageCheck(): Promise<CheckResult> {
   const estimate = await navigator.storage.estimate?.();
   const used = estimate?.usage != null ? ` About ${Math.max(1, Math.round(estimate.usage / 1_000_000))} MB in use on this site.` : '';
   return persisted
-    ? { name: 'Storage', status: 'pass', detail: `Chrome will keep this site's storage.${used}` }
+    ? { name: 'Storage', status: 'pass', detail: `This browser will keep Library's storage.${used}` }
     : {
         name: 'Storage',
         status: 'warn',
-        detail: `Chrome may clear this site's storage when space runs low. The vault is safe on GitHub, but unsent notes would be lost. Installing the app usually fixes this.${used}`,
+        detail: `This browser may clear Library's storage when space runs low. The vault is safe on GitHub, but unsent notes would be lost. Installing the app usually fixes this.${used}`,
       };
 }
 

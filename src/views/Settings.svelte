@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import { deviceCheck, type CheckResult } from '../lib/check';
+  import { device } from '../lib/device';
   import { ago, megabytes, plural } from '../lib/format';
   import { onMount } from 'svelte';
   import { parseRepo } from '../lib/github';
@@ -81,14 +82,14 @@
       await navigator.clipboard.writeText(forClaude(last));
       app.say('Copied. Paste it into a chat with Claude.');
     } catch {
-      app.say("The phone didn't allow copying. Try again.");
+      app.say(`The ${device} didn't allow copying. Try again.`);
     }
   }
 
   const unsent = $derived(app.outbox.filter((i) => i.state !== 'sent'));
   const books = $derived(app.vault?.books ?? []);
   const THEMES: { value: Prefs['theme']; label: string }[] = [
-    { value: 'auto', label: 'Match phone' },
+    { value: 'auto', label: `Match ${device}` },
     { value: 'light', label: 'Light' },
     { value: 'dark', label: 'Dark' },
   ];
@@ -174,7 +175,7 @@
         <input type="password" bind:value={tokenInput} autocomplete="off" spellcheck="false" placeholder="github_pat_…" />
       </label>
       <p class="meta">
-        Use a fine-grained token limited to the vault repository, with Contents: Read and write. It stays on this phone and is only ever sent to
+        Use a fine-grained token limited to the vault repository, with Contents: Read and write. It stays on this {device} and is only ever sent to
         GitHub.
         <a class="acc" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Make one on GitHub</a>
       </p>
@@ -226,7 +227,7 @@
       <p class="meta">None yet. Add an EPUB to the vault's raw folder, and its book page gets an Open the book button.</p>
     {/if}
     {#if kept.count}
-      <p class="meta">{plural(kept.count, 'book')} kept on this phone, {megabytes(kept.bytes)}. Removing the copies keeps your place and passages.</p>
+      <p class="meta">{plural(kept.count, 'book')} kept on this {device}, {megabytes(kept.bytes)}. Removing the copies keeps your place and passages.</p>
       <button class="lib-btn" onclick={removeKept}>Remove the copies</button>
     {/if}
   </section>
@@ -235,7 +236,7 @@
     <h2 class="label">Listening</h2>
     <p class="meta">
       Reads your EPUBs aloud, with the screen off too. While you listen, you can choose another narrator or speed for that book.
-      {narratorKept ? `On this phone, ${megabytes(MODEL_BYTES)}.` : `The first time, it downloads ${megabytes(MODEL_BYTES)}, so use Wi-Fi.`}
+      {narratorKept ? `On this ${device}, ${megabytes(MODEL_BYTES)}.` : `The first time, it downloads ${megabytes(MODEL_BYTES)}, so use Wi-Fi.`}
     </p>
     <NarratorChoice voice={voice.id} {speed} onvoice={chooseNarrator} onspeed={chooseSpeed} />
     {#if sample && !sample.failed}
@@ -257,7 +258,7 @@
 
   <section class="card block-card">
     <h2 class="label">Notes for Claude</h2>
-    {#if unsent.length}<p class="body">{plural(unsent.length, 'note')} on this phone, not sent yet.</p>{:else}<p class="meta">Everything has been sent.</p>{/if}
+    {#if unsent.length}<p class="body">{plural(unsent.length, 'note')} on this {device}, not sent yet.</p>{:else}<p class="meta">Everything has been sent.</p>{/if}
     <p class="meta">{plural(app.waiting.length, 'note')} waiting for Claude in all. Each disappears once Claude has filed it.</p>
   </section>
 
@@ -278,13 +279,13 @@
     <h2 class="label">About</h2>
     <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. The narrator is downloaded from Hugging Face. {CREDIT} Open Library's data is free to reuse (CC0).</p>
     {#if confirmForget}
-      <p class="notice">This deletes the token, the cached vault, any unsent notes, and the books, places and passages kept on this phone. The vault itself isn't touched.</p>
+      <p class="notice">This deletes the token, the cached vault, any unsent notes, and the books, places and passages kept on this {device}. The vault itself isn't touched.</p>
       <div class="row">
         <button class="lib-btn lib-btn-secondary" onclick={forget}>Forget it</button>
         <button class="lib-btn lib-btn-quiet" onclick={() => (confirmForget = false)}>Keep</button>
       </div>
     {:else}
-      <button class="lib-btn lib-btn-quiet" onclick={() => (confirmForget = true)}>Forget this vault on this phone</button>
+      <button class="lib-btn lib-btn-quiet" onclick={() => (confirmForget = true)}>Forget this vault on this {device}</button>
     {/if}
   </section>
 {/if}

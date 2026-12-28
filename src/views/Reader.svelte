@@ -7,14 +7,17 @@
   import ContentsSheet from '../components/ContentsSheet.svelte';
   import Icon from '../components/Icon.svelte';
   import ListenSheet from '../components/ListenSheet.svelte';
+  import PageTouch, { isHeard } from '../components/PageTouch.svelte';
   import PassageSheet from '../components/PassageSheet.svelte';
   import { bookStyles } from '../lib/book-styles';
+  import { device } from '../lib/device';
   import { openEpub } from '../lib/epub';
   import { refOf } from '../lib/format';
   import { forClaude, passageNote, percent, tidy, whereIn, type Passage, type Place } from '../lib/passages';
   import { router } from '../lib/router.svelte';
   import { app, message } from '../lib/state.svelte';
   import { reading } from '../lib/store';
+  import { allowSound } from '../narrator/allow';
   import { isKept } from '../narrator/files';
   import { cannotListen, Listening } from '../narrator/listening.svelte';
   import { BookScript, pointIn, type Line } from '../narrator/script';
@@ -37,6 +40,8 @@
   let passages = $state.raw<Passage[]>([]);
   /** Words selected on the page now. */
   let picked = $state.raw<Passage | null>(null);
+  /** Whether taps and selected words in the page are heard. If not, a layer over it finds them: PageTouch. */
+  let heard = $state(true);
   let sheet = $state.raw<{ name: 'contents' } | { name: 'passage'; passage: Passage; saved: boolean } | { name: 'listen'; start: boolean } | null>(null);
   /** The page left by following a link, such as a note's number, and how many pages have been turned since. */
   let left = $state.raw<{ cfi: string; turns: number } | null>(null);
@@ -147,6 +152,7 @@
 
   function moved({ cfi, fraction, tocItem, range }: Location) {
     chapter = tocItem;
+    if (!heard) picked = null; // Marked where they were on the page before it moved.
     place = { cfi, fraction, chapter: tocItem?.label?.trim() ?? '' };
     if (left || listening) return;
     // The very words the voice stopped at, if they're on this page, rather than its first.
@@ -178,6 +184,7 @@
     app.listenNext = false;
     if (starting) return;
     starting = true;
+    if (!cannotListen()) allowSound();
     try {
       await startListening(downloading);
     } catch (error) {
@@ -246,7 +253,7 @@
     }
     const point = pointIn(spoken.range, fraction);
     if (isShown(point)) following = true;
-    else if (following) void steer(view.renderer.scrollToAnchor(point));
+    else if (following && !picked) void steer(view.renderer.scrollToAnchor(point));
   }
 
   async function steer(turning: Promise<unknown>) {
@@ -265,18 +272,18 @@
 
   /** Listens for taps and selected words on a page of the book. */
   function watch({ doc, index }: { doc: Document; index: number }) {
+    heard = isHeard(doc);
+    if (!heard) return void (picked = null);
     let settling = 0;
     doc.addEventListener('selectionchange', () => {
       clearTimeout(settling);
       const selection = doc.getSelection();
-      const text = selection && !selection.isCollapsed ? tidy(selection.toString()) : '';
+      const text = wordsIn(selection);
       // Letting go waits longer: a tap on Save can end the selection before the tap arrives.
       settling = window.setTimeout(
         () => {
-          if (!view || !text || !selection?.rangeCount) return void (picked = null);
-          const range = selection.getRangeAt(0);
-          const label = view.getProgressOf(index, range).tocItem?.label?.trim();
-          picked = { cfi: view.getCFI(index, range), text, thought: '', chapter: label ?? place.chapter, fraction: place.fraction };
+          if (text && selection?.rangeCount) pick(index, selection.getRangeAt(0), text);
+          else picked = null;
         },
         text ? 150 : 400,
       );
@@ -286,14 +293,38 @@
       if (e.defaultPrevented || picked || view?.isFixedLayout) return;
       // The page's frame is as wide as its whole chapter, so measure from the screen's edge.
       const x = (doc.defaultView?.frameElement?.getBoundingClientRect().left ?? 0) + e.clientX;
-      const across = x / window.innerWidth;
       // A tap on a highlight opens it, and is reported just after this.
-      setTimeout(() => {
-        if (sheet) return;
-        if (across < 0.3) turn('Left');
-        else if (across > 0.7) turn('Right');
-      });
+      setTimeout(() => tapped(x));
     });
+  }
+
+  function tapped(x: number) {
+    if (sheet) return;
+    const across = x / window.innerWidth;
+    if (across < 0.3) turn('Left');
+    else if (across > 0.7) turn('Right');
+  }
+
+  function wordsIn(selection: Selection | null): string {
+    return selection && !selection.isCollapsed ? tidy(selection.toString()) : '';
+  }
+
+  function pick(index: number, range: Range, text: string) {
+    if (!view) return;
+    const label = view.getProgressOf(index, range).tocItem?.label?.trim();
+    picked = { cfi: view.getCFI(index, range), text, thought: '', chapter: label ?? place.chapter, fraction: place.fraction };
+  }
+
+  /** Words chosen on the layer over the page. */
+  function chose(words: { doc: Document; index: number; range: Range } | null) {
+    // Selected for a moment only, as a selection knows where the page breaks its lines and paragraphs.
+    const selection = words?.doc.getSelection() ?? null;
+    selection?.removeAllRanges();
+    if (words) selection?.addRange(words.range);
+    const text = wordsIn(selection);
+    selection?.removeAllRanges();
+    if (words && text) pick(words.index, words.range, text);
+    else picked = null;
   }
 
   function onkey(e: KeyboardEvent) {
@@ -343,7 +374,7 @@
       await navigator.clipboard.writeText(forClaude(passage, { ...refOf(book), finished: book.shelf === 'read' }));
       app.say('Copied. Paste it into a chat with Claude.');
     } catch {
-      app.say("The phone didn't allow copying. Try again.");
+      app.say(`The ${device} didn't allow copying. Try again.`);
     }
     letGo();
   }
@@ -365,6 +396,8 @@
       </div>
     {:else if status}
       <div class="reader-status" role="status"><p class="body">{status}</p></div>
+    {:else if view && !heard}
+      <PageTouch {view} chosen={!!picked} onchoose={chose} ontap={tapped} />
     {/if}
   </div>
 

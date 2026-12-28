@@ -2,6 +2,7 @@
 // User-Agent (which browsers can't set) the limit is one request a second,
 // so every call waits its turn.
 
+import { device } from './device';
 import { covers, titles } from './store';
 import { authorKey, compact, slugify, titleKey, unslug } from './slug';
 
@@ -51,7 +52,7 @@ async function getJson<T>(url: string): Promise<T> {
     try {
       response = await fetch(url);
     } catch {
-      throw new LookupError('Open Library is out of reach. The phone may be offline.');
+      throw new LookupError(`Open Library is out of reach. The ${device} may be offline.`);
     }
     if (response.status === 404) return null as T;
     if (!response.ok) throw new LookupError(`Open Library answered ${response.status}. Try again in a minute.`);

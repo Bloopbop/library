@@ -1,6 +1,8 @@
 // The vault on GitHub, through the REST API with a fine-grained token that
 // can read and write only that repository. The token stays on the phone.
 
+import { device } from './device';
+
 const API = 'https://api.github.com';
 
 export interface VaultRepo {
@@ -56,7 +58,7 @@ export class GitHub {
         },
       });
     } catch {
-      throw new GitHubError(0, 'GitHub is out of reach. The phone may be offline.');
+      throw new GitHubError(0, `GitHub is out of reach. The ${device} may be offline.`);
     }
     if (!response.ok) throw new GitHubError(response.status, await explain(response));
     return response;
@@ -99,7 +101,7 @@ export class GitHub {
         if (size) progress(Math.min(1, received / size));
       }
     } catch {
-      throw new GitHubError(0, 'The download stopped partway. The phone may be offline.');
+      throw new GitHubError(0, `The download stopped partway. The ${device} may be offline.`);
     }
     return new Blob(parts);
   }

@@ -1,8 +1,42 @@
+import { allowedPlayer } from './allow';
+import * as mp4 from './mp4';
 import type { Sound } from './sound';
-import { opening, sounds } from './webm';
+import * as webm from './webm';
 
-const TYPE = 'audio/webm; codecs="opus"';
-const FRAME = 20; // milliseconds
+/** A way to write the sound, for browsers that can both make and play it. */
+interface Format {
+  type: string;
+  codec: string;
+  /** Seconds in each of its frames. */
+  frame: (rate: number) => number;
+  /** `head` is the encoder's own description of the sound, if it gives one. */
+  opening: (rate: number, head?: Uint8Array) => BufferSource;
+  /** Frames starting `from` seconds in. */
+  sounds: (frames: Uint8Array[], from: number, rate: number) => BufferSource;
+}
+const OPUS: Format = {
+  type: 'audio/webm; codecs="opus"',
+  codec: 'opus',
+  frame: () => 0.02,
+  opening(_rate, head) {
+    if (!head) throw new Error("This browser couldn't make the narrator's sound.");
+    return webm.opening(head);
+  },
+  sounds: (frames, from) => webm.sounds(frames, Math.round(from * 1000), 20),
+};
+const AAC: Format = {
+  type: 'audio/mp4; codecs="mp4a.40.2"',
+  codec: 'mp4a.40.2',
+  frame: (rate) => mp4.FRAME / rate,
+  opening: (rate) => mp4.opening(rate),
+  sounds: (frames, from, rate) => mp4.sounds(frames, Math.round(from * rate)),
+};
+/** The best first: AAC in Safari, which has a name for Media Source that no other browser has, and Opus in the rest. */
+const formats = () => ('ManagedMediaSource' in window ? [AAC, OPUS] : [OPUS, AAC]).filter(({ type }) => MediaSource.isTypeSupported(type));
+
+const settings = ({ codec }: Format, rate: number): AudioEncoderConfig => ({ codec, sampleRate: rate, numberOfChannels: 1, bitrate: 48_000 });
+/** Every voice's. */
+const RATE = 24_000;
 /** What has been played is kept this long, for going back. */
 const KEEP = 120;
 /** With less than `left` seconds to play, quiet is `added`, so the sound never runs out. With the screen off, Chrome looks less often. */
@@ -12,7 +46,7 @@ const LOW_HIDDEN = { left: 2.5, added: 3 };
 const HISS = 0.0008;
 
 export function canStream(): boolean {
-  return 'AudioEncoder' in window && 'MediaSource' in window && MediaSource.isTypeSupported(TYPE);
+  return 'AudioEncoder' in window && 'MediaSource' in window && formats().length > 0;
 }
 
 /**
@@ -25,8 +59,9 @@ export function canStream(): boolean {
  * sentences are joined into one, with quiet while the next is being made.
  */
 export class Stream {
-  readonly audio = new Audio();
+  readonly audio = allowedPlayer();
   private source = new MediaSource();
+  private format!: Format;
   private buffer!: SourceBuffer;
   private busy: Promise<unknown> = Promise.resolve();
   private address = URL.createObjectURL(this.source);
@@ -44,12 +79,22 @@ export class Stream {
     const playing = audio.play();
     playing.catch(() => {}); // Reported below, once there is something to play.
     if (source.readyState !== 'open') await new Promise((resolve) => source.addEventListener('sourceopen', resolve, { once: true }));
-    stream.buffer = source.addSourceBuffer(TYPE);
+    source.duration = Infinity;
+    stream.format = await stream.best();
+    stream.buffer = source.addSourceBuffer(stream.format.type);
     await stream.quiet(1);
     audio.addEventListener('timeupdate', stream.fill);
     audio.addEventListener('waiting', stream.fill);
-    await playing;
+    await playing.catch((error: Error) => {
+      stream.close();
+      throw error.name === 'NotAllowedError' ? new Error("The sound wasn't allowed to start. Tap Listen again.") : error;
+    });
     return stream;
+  }
+
+  private async best(): Promise<Format> {
+    for (const format of formats()) if ((await AudioEncoder.isConfigSupported(settings(format, RATE))).supported) return format;
+    throw new Error("This browser can't make the narrator's sound.");
   }
 
   /** How long the sound made so far lasts, from where it's playing. */
@@ -60,12 +105,15 @@ export class Stream {
   /** Puts a sound after everything so far. Gives where it starts and ends. */
   add(sound: Sound, level = 1): Promise<{ from: number; to: number }> {
     return this.turn(async () => {
-      const { head, frames } = await encode(sound, level);
-      // Playing can have got past the end while this was being made.
-      const from = Math.ceil(Math.max(this.end, this.audio.currentTime) * 50) / 50;
-      if (!this.buffer.buffered.length && !this.end) await this.append(opening(head));
-      await this.append(sounds(frames, Math.round(from * 1000), FRAME));
-      this.end = from + (frames.length * FRAME) / 1000;
+      const { format } = this;
+      const { rate } = sound;
+      const { head, frames } = await encode(sound, level, settings(format, rate));
+      const step = format.frame(rate);
+      // Playing can have got past the end while this was being made. On a whole frame, or as near as adding them up gets.
+      const from = Math.ceil(Math.max(this.end, this.audio.currentTime) / step - 0.001) * step;
+      if (!this.buffer.buffered.length && !this.end) await this.append(format.opening(rate, head));
+      await this.append(format.sounds(frames, from, rate));
+      this.end = from + frames.length * step;
       const old = this.audio.currentTime - KEEP;
       if (this.buffer.buffered.length && this.buffer.buffered.start(0) < old - 30) await this.remove(0, old);
       return { from, to: this.end };
@@ -107,7 +155,7 @@ export class Stream {
   };
 
   private quiet(seconds: number) {
-    return this.add({ samples: new Float32Array(24_000 * seconds).map(() => (Math.random() * 2 - 1) * HISS), rate: 24_000 });
+    return this.add({ samples: new Float32Array(RATE * seconds).map(() => (Math.random() * 2 - 1) * HISS), rate: RATE });
   }
 
   /** One change at a time: the browser refuses a second while it's making the first. */
@@ -138,7 +186,7 @@ export class Stream {
       };
       const broken = () => {
         buffer.removeEventListener('updateend', done);
-        reject(new Error("The phone couldn't play the narrator's sound."));
+        reject(new Error("This browser couldn't play the narrator's sound."));
       };
       buffer.addEventListener('updateend', done, { once: true });
       buffer.addEventListener('error', broken, { once: true });
@@ -147,7 +195,7 @@ export class Stream {
   }
 }
 
-async function encode({ samples, rate }: Sound, level: number): Promise<{ head: Uint8Array; frames: Uint8Array[] }> {
+async function encode({ samples, rate }: Sound, level: number, config: AudioEncoderConfig): Promise<{ head?: Uint8Array; frames: Uint8Array[] }> {
   const frames: Uint8Array[] = [];
   let head: Uint8Array | undefined;
   let failed: Error | undefined;
@@ -161,7 +209,7 @@ async function encode({ samples, rate }: Sound, level: number): Promise<{ head: 
     },
     error: (error) => (failed = error),
   });
-  encoder.configure({ codec: 'opus', sampleRate: rate, numberOfChannels: 1, bitrate: 48_000 });
+  encoder.configure(config);
   const data = samples.map((s) => Math.max(-1, Math.min(1, s * level)));
   const sound = new AudioData({ format: 'f32-planar', sampleRate: rate, numberOfChannels: 1, numberOfFrames: data.length, timestamp: 0, data });
   encoder.encode(sound);
@@ -169,6 +217,5 @@ async function encode({ samples, rate }: Sound, level: number): Promise<{ head: 
   await encoder.flush();
   encoder.close();
   if (failed) throw failed;
-  if (!head) throw new Error("The phone couldn't make the narrator's sound.");
   return { head, frames };
 }

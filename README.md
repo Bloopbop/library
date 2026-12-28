@@ -1,6 +1,6 @@
 # Library
 
-A phone app for **obsidian_books**, an Obsidian reading vault kept on GitHub
+A phone and iPad app for **obsidian_books**, an Obsidian reading vault kept on GitHub
 (the `book_brain` repository) and looked after by Claude. It shows the vault as
 a bookcase: the books on the desk, the to-read shelf, the read shelf as spines
 with your 1–10 ratings, the scout's picks and the ones you passed on. A barcode
@@ -16,7 +16,8 @@ change a rating) is written to the vault's
 session, using the vault's `screening-room-inbox` skill, and deletes them.
 Until then the app shows each note as waiting, with Undo.
 
-Barcode scanning uses the phone's own barcode reader (Chrome on Android); book
+Barcode scanning uses the phone's own barcode reader (Chrome on Android; on an iPad,
+type the ISBN); book
 details and covers come from [Open Library](https://openlibrary.org). It costs
 nothing to run: GitHub Pages hosts it and GitHub holds the vault.
 
@@ -26,11 +27,15 @@ Put an unlocked EPUB (one without a shop's or library's copy protection) in the
 vault's `raw/` folder, sync, and its book page gets *Open the book*. The app
 finds the file by its name: the title, with or without the author, or the book's
 slug. If it can't tell, choose the file on the book page. GitHub takes files up to
-100 MB.
+100 MB. PDFs don't open yet.
+
+Apple Books: a book you didn't buy from Apple's store can be dragged out of it on a Mac.
+If what lands is a folder rather than a file, zip it into one EPUB first; the app says
+so when it finds one. Books bought from the store are locked and can't be opened.
 
 - Tap the sides of the page, or swipe, to turn it. The app keeps your place, and
   a copy of the book for reading offline.
-- Select words, then *Save passage* to send them to the vault with a thought, or
+- Select words (on an iPad, hold one, then drag either end), then *Save passage* to send them to the vault with a thought, or
   *Copy for Claude* to take them into a chat, with the book, the chapter and a
   request not to give away what comes next.
 - The contents button has the chapters, your passages and the text size.
@@ -68,6 +73,10 @@ phone: nothing of the book is sent anywhere.
    screen*. Enter the vault as `owner/name`, paste the token, and give the
    vault's name in Obsidian (`obsidian_books`) for the Open in Obsidian links.
    Then Settings → *Run the check*.
+5. **On an iPad.** Open the address in Safari (26 or later), then Share → *Add to Home
+   Screen*. Open it from there before connecting it as above, since the installed app
+   keeps its own storage. Close it and open it once more before the first *Listen*. The
+   iPad and the phone share the vault, and each keeps its own place in a book.
 
 ## Privacy
 

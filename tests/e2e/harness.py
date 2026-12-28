@@ -11,6 +11,18 @@ OWNER, REPO, TOKEN = "reader", "vault", "test-token"
 CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
         "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS"}
 
+# Hums for a hundredth of a second a letter, and tells the page what it was asked to say.
+HUM = """const channel = new BroadcastChannel('narrator-test');
+let broken = false;
+channel.onmessage = ({ data }) => (broken = data === 'break');
+self.onmessage = ({ data }) => {
+  if (data.load) return self.postMessage({ ready: true });
+  if (broken) return self.postMessage({ error: 'The stand-in broke.' });
+  const samples = new Float32Array(240 * data.say.length).map((_, i) => 0.2 * Math.sin(i / 10));
+  channel.postMessage([data.voice, data.say]);
+  self.postMessage({ sound: { samples, rate: 24000 }, seconds: 0.01 }, [samples.buffer]);
+};"""
+
 results = []
 
 def check(name, ok, detail=""):

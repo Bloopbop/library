@@ -12,6 +12,9 @@ parts, the EPUB reader and the narrator, are built; each requirement below says 
 - **No syncing between formats.** Nothing matches an EPUB to a loan or an
   audiobook. Each format has its own bookmark. When Library narrates an EPUB
   it already knows the words being spoken, so nothing needs matching.
+- **Library is where the reader reads, on the iPad as well as the phone.** Decided on
+  2026-12-28, in place of Apple Books. EPUBs and PDFs from Apple Books go in `raw/`.
+  Books bought from Apple's store are locked, so they stay in Apple Books.
 - **Everything is free.** No paid voices and no paid calls to Claude. A feature
   that can't be free isn't built.
 - **EPUBs live in the vault's `raw/` folder**, where Claude can read them. Library
@@ -30,6 +33,7 @@ parts, the EPUB reader and the narrator, are built; each requirement below says 
 | Source | Read or listen | Save a passage | Ask Claude about it |
 |---|---|---|---|
 | Unlocked EPUBs | In Library | Exact words, by touch or voice | Yes |
+| PDFs | In Library (not built) | Exact words, where the PDF has any | Yes |
 | Audiobook files the reader owns | In Library | The last 30 seconds, as sound and text | About the clip |
 | Libby | Opens Libby | Its export of highlights and notes (audiobooks to be confirmed) | About what was saved |
 | cloudLibrary, hoopla | Opens their app | Screenshot or spoken note | About what was saved |
@@ -134,8 +138,12 @@ over 100 MB, so audiobooks don't go in the vault.
    Claude. *Built in 0.4.0.*
 2. **Listening at once:** the narrator reads an open book. *Built in 0.5.0:
    `narrator.md`.*
-3. **Playing audiobook files**, and saving the last 30 seconds.
-4. **Loans:** links, Libby import, photos and sharing.
+3. **The iPad:** both of these in Safari. *Built in 0.6.0, and to be tried on the iPad.*
+4. **PDFs** in `raw/`: read them, and hear those that hold real words. When a book
+   comes as both, the EPUB is better: its text fits the screen and reads aloud
+   without page headers in the middle of sentences.
+5. **Playing audiobook files**, and saving the last 30 seconds.
+6. **Loans:** links, Libby import, photos and sharing.
 
 ## Sources
 

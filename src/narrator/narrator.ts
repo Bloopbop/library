@@ -1,3 +1,4 @@
+import { device } from '../lib/device';
 import { getFile } from './files';
 import type { Sound } from './sound';
 import { fileOf, MODEL, MODEL_BYTES } from './voices';
@@ -18,7 +19,7 @@ export class Narrator {
       else this.answer?.resolve(data);
     };
     // Chrome gives no message when a phone runs out of memory for the worker.
-    this.worker.onerror = (event) => this.answer?.reject(new Error(event.message || "The narrator couldn't start on this phone."));
+    this.worker.onerror = (event) => this.answer?.reject(new Error(event.message || `The narrator couldn't start on this ${device}.`));
   }
 
   /** Downloads what it needs, if that isn't on this phone, and starts it. */

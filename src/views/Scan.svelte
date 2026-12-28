@@ -3,6 +3,7 @@
   import BookCover from '../components/BookCover.svelte';
   import Icon from '../components/Icon.svelte';
   import WaitingChips from '../components/WaitingChips.svelte';
+  import { device } from '../lib/device';
   import { half, refOf, shortDate } from '../lib/format';
   import { toIsbn13 } from '../lib/isbn';
   import { byIsbn, search, type Found } from '../lib/openlibrary';
@@ -27,7 +28,7 @@
   /** What the camera is doing, in words, while it looks. */
   const looking = $derived.by((): { text: string; problem: boolean } => {
     if (progress && progress.failures >= FAILING)
-      return { text: `The barcode reader isn't working on this phone, so type the ISBN below instead. It says: ${progress.error}`, problem: true };
+      return { text: `The barcode reader isn't working on this ${device}, so type the ISBN below instead. It says: ${progress.error}`, problem: true };
     if (progress?.other) return { text: "That barcode isn't a book's ISBN. On a book it's the one starting 978 or 979.", problem: false };
     if (slow) return { text: 'Nothing read yet. Hold the book steady in good light, a hand\'s width away, or type the ISBN below.', problem: false };
     return { text: 'Looking for a barcode…', problem: false };

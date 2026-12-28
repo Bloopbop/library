@@ -11,11 +11,14 @@ declare module 'foliate-js/epub.js' {
     id: string;
     linear?: string | null;
     createDocument(): Promise<Document>;
+    /** A link in this page file, as an address in the book. */
+    resolveHref?(href: string): string | null;
   }
   export interface EpubBook {
     toc?: TocItem[] | null;
     sections: Section[];
     transformTarget?: EventTarget;
+    isExternal?(href: string): boolean;
     destroy(): void;
   }
   export class EPUB {
@@ -60,6 +63,8 @@ declare module 'foliate-js/overlayer.js' {
     static underline: unknown;
     add(key: string, range: Range, draw: unknown, options: { color: string }): void;
     remove(key: string): void;
+    /** The mark at a point in the page, if there is one: its key and its words. */
+    hitTest(point: { x: number; y: number }): [string, Range] | [];
   }
 }
 
@@ -81,6 +86,9 @@ declare module 'foliate-js/view.js' {
       getContents(): { index: number; doc: Document; overlayer?: Overlayer }[];
       goTo(target: { index: number; anchor?: (doc: Document) => Range }): Promise<void>;
       scrollToAnchor(anchor: Range): Promise<void>;
+      /** Moves the pages under a finger, and settles on one when it lifts, by its speed in pixels a millisecond. Not in fixed layouts. */
+      scrollBy?(dx: number, dy: number): void;
+      snap?(vx: number, vy: number): void;
     };
     open(book: EpubBook): Promise<void>;
     close(): void;

@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import EpubPicker from '../components/EpubPicker.svelte';
   import WaitingChips from '../components/WaitingChips.svelte';
+  import { device } from '../lib/device';
   import { capitalise, daysSince, half, megabytes, plural, refOf, shortDate } from '../lib/format';
   import { whereIn } from '../lib/passages';
   import { href, router, type Route } from '../lib/router.svelte';
@@ -10,6 +11,7 @@
   import { epubs, reading, type Reading } from '../lib/store';
   import { tone } from '../lib/tones';
   import { closing, pendingRating } from '../lib/views';
+  import { allowSound } from '../narrator/allow';
 
   let { slug }: { slug: string } = $props();
 
@@ -91,10 +93,10 @@
       <div class="pad open-epub" data-testid="epub">
         <div class="open-buttons">
           <a class="lib-btn lib-btn-secondary" href={href({ name: 'read', slug: book.slug })}><Icon name="open" /> Open the book</a>
-          <a class="lib-btn" href={href({ name: 'read', slug: book.slug })} onclick={() => (app.listenNext = true)}><Icon name="listen" /> Listen</a>
+          <a class="lib-btn" href={href({ name: 'read', slug: book.slug })} onclick={() => (allowSound(), (app.listenNext = true))}><Icon name="listen" /> Listen</a>
         </div>
         <p class="meta file-line">
-          <span>{place?.cfi ? whereIn(place) : `EPUB, ${megabytes(epub.size)}`}{#if kept}{' '}· kept on this phone{/if}</span>
+          <span>{place?.cfi ? whereIn(place) : `EPUB, ${megabytes(epub.size)}`}{#if kept}{' '}· kept on this {device}{/if}</span>
           {#if (app.vault?.epubs.length ?? 0) > 1}<button class="linkish" onclick={() => (picking = true)}>Change file</button>{/if}
         </p>
       </div>
