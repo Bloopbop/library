@@ -28,6 +28,16 @@ export async function openEpub(file: Blob): Promise<EpubBook> {
     const { detail } = event as CustomEvent<{ data: unknown; type: string }>;
     if (PAGE_TYPES.includes(detail.type)) detail.data = Promise.resolve(detail.data).then((page) => (typeof page === 'string' ? confine(page, detail.type) : page));
   });
+  // The narrator reads from a copy of each page, which must match the page shown for its places to fit.
+  for (const section of book.sections) {
+    const create = section.createDocument;
+    section.createDocument = async () => {
+      let doc = await create();
+      // As foliate-js does for the page shown, when it isn't proper XHTML.
+      if (doc.querySelector('parsererror')) doc = new DOMParser().parseFromString((await loadText(section.id)) ?? '', 'text/html');
+      return takeOut(doc);
+    };
+  }
   return book;
 }
 
@@ -38,9 +48,12 @@ export async function openEpub(file: Blob): Promise<EpubBook> {
  */
 const TAKEN_OUT = 'script, base, meta[http-equiv], iframe, object, embed, link:not([rel~="stylesheet" i])';
 
-/** Takes those out of a page, and puts the page policy first in its head. */
 function confine(page: string, type: string): string {
-  const doc = new DOMParser().parseFromString(page, type as DOMParserSupportedType);
+  return new XMLSerializer().serializeToString(takeOut(new DOMParser().parseFromString(page, type as DOMParserSupportedType)));
+}
+
+/** Takes those out of a page, and puts the page policy first in its head. */
+function takeOut(doc: Document): Document {
   for (const el of doc.querySelectorAll(TAKEN_OUT)) el.remove();
   const make = (name: string) => doc.createElementNS('http://www.w3.org/1999/xhtml', name);
   let head = doc.querySelector('head');
@@ -52,5 +65,5 @@ function confine(page: string, type: string): string {
   policy.setAttribute('http-equiv', 'Content-Security-Policy');
   policy.setAttribute('content', PAGE_POLICY);
   head.prepend(policy);
-  return new XMLSerializer().serializeToString(doc);
+  return doc;
 }

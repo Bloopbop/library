@@ -20,6 +20,10 @@
     open: 'M12 7c-2-1.6-4.6-2-8-2v13c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V5c-3.4 0-6 .4-8 2zM12 7v13',
     contents: 'M4 6h.01M8 6h12M4 12h.01M8 12h12M4 18h.01M8 18h8',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    listen: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z',
+    play: 'M8 5.5v13l10.5-6.5z',
+    pause: 'M9 5.5v13M15 5.5v13',
+    again: 'M5.2 8A8 8 0 1 1 4 12.5M5 3.5V8h4.5',
     sort: 'M7 4v16M3.5 16.5L7 20l3.5-3.5M13 6h8M13 11h6M13 16h4',
   } as const;
   export type IconName = keyof typeof PATHS;

@@ -1,8 +1,8 @@
 # Requirements: reading and listening
 
 Draft, 2026-12-28. It says what Library should become: the place the reader reads,
-listens and saves passages, using books they already have or can borrow. The first
-part, the EPUB reader, is built in 0.4.0; each requirement below says what is.
+listens and saves passages, using books they already have or can borrow. The first two
+parts, the EPUB reader and the narrator, are built; each requirement below says what is.
 
 ## Settled
 
@@ -18,7 +18,8 @@ part, the EPUB reader, is built in 0.4.0; each requirement below says what is.
   fetches one when the reader opens that book.
 - **One narrator reads the whole book.** A full cast was tried on a Mac on
   2026-12-28 and dropped: the voices were at different volumes, and the
-  handovers between narrator and characters were awkward.
+  handovers between narrator and characters were awkward. Peter Yearsley, read by
+  Pocket TTS, was chosen on the phone on 2026-12-28.
 - **Conversation inside the app comes later**, and only if it can be free. Until
   then the reader pastes a passage into Claude, or asks Claude with the context.
 - **Open source first.** Use or learn from existing projects before writing
@@ -43,6 +44,7 @@ part, the EPUB reader, is built in 0.4.0; each requirement below says what is.
   for offline use. Add audiobook files from the phone; those stay on the phone.
   *EPUBs: built in 0.4.0.*
 - **R2.** Start any EPUB as audio at any time, offline and with the screen off.
+  *Built in 0.5.0; the screen off is still to be confirmed on the phone.*
 - **R3.** Each book page shows every way to get that book and opens the right app.
 - **R4.** Each format keeps its own bookmark. A bookmark can be sent on its own,
   without a note. (Today "Where you are" needs words with it.)
@@ -50,7 +52,7 @@ part, the EPUB reader, is built in 0.4.0; each requirement below says what is.
 ### Narration
 
 - **R5.** Choose the narrator and speed for each book. The narrator reads whole
-  paragraphs, at an even volume, so the reading flows.
+  paragraphs, at an even volume, so the reading flows. *Built in 0.5.0.*
 
 R6 and R7, the full cast, were dropped.
 
@@ -78,7 +80,8 @@ R6 and R7, the full cast, were dropped.
 
 Versions, dates and licences of packages were read from npm and PyPI on
 2026-12-28. Notes on GitHub projects come from search summaries of their pages.
-None has been run on the phone yet.
+The voice test ran on the
+phone in 0.4.1, and Peter Yearsley (Pocket TTS) was chosen.
 
 ### Showing EPUBs
 
@@ -93,7 +96,7 @@ None has been run on the phone yet.
 
 | Project | Licence | Why, and why not |
 |---|---|---|
-| **Pocket TTS** 4.0.1 (test first) | Code MIT, voices vary | Its narrator was the one the owner preferred in the trial. Has smaller English models, and others have made versions that run in a browser. No phone figures found. |
+| **Pocket TTS** (in use) | Code MIT, voices vary | Its narrator was the one the owner preferred in the trial. Runs in the browser through `pocket-tts-fast`: `narrator.md`. |
 | **Supertonic 3** | Code MIT, voices OpenRAIL-M | About 40 to 80 times faster than speech on a laptop chip, by its maker's figures; no phone figures found. 10 voices, about a 400 MB download. |
 | **Kokoro** (kokoro-js 1.2.1) | Apache-2.0 | 28 English voices. Model from about 86 MB. Slower: only rough estimates for phones like the S24. |
 | The phone's own voices | Built in | No download, but plainer. Playing with the screen off is unconfirmed. |
@@ -119,9 +122,6 @@ over 100 MB, so audiobooks don't go in the vault.
 
 ## Project rules this would change
 
-- The app would contact new hosts to download voices, so the content security
-  policy in `vite.config.ts` needs them. Scripts inside books must stay blocked:
-  the GitHub token is kept at the same address.
 - Books, generated audio and saved passages never go into this repository or
   onto the site.
 - A bookmark sent without words is new to the note format, which is defined here
@@ -132,9 +132,8 @@ over 100 MB, so audiobooks don't go in the vault.
 
 1. **Reader and passages:** open an EPUB, highlight, save to the vault, Copy for
    Claude. *Built in 0.4.0.*
-2. **Listening at once:** test Pocket TTS, Supertonic, Kokoro and the phone's own
-   voices on the phone, including with the screen off, then build on the best.
-   *The test is built in 0.4.1: `voice-test.md`.*
+2. **Listening at once:** the narrator reads an open book. *Built in 0.5.0:
+   `narrator.md`.*
 3. **Playing audiobook files**, and saving the last 30 seconds.
 4. **Loans:** links, Libby import, photos and sharing.
 

@@ -89,7 +89,10 @@
 
     {#if epub}
       <div class="pad open-epub" data-testid="epub">
-        <a class="lib-btn lib-btn-secondary wide" href={href({ name: 'read', slug: book.slug })}><Icon name="open" /> Open the book</a>
+        <div class="open-buttons">
+          <a class="lib-btn lib-btn-secondary" href={href({ name: 'read', slug: book.slug })}><Icon name="open" /> Open the book</a>
+          <a class="lib-btn" href={href({ name: 'read', slug: book.slug })} onclick={() => (app.listenNext = true)}><Icon name="listen" /> Listen</a>
+        </div>
         <p class="meta file-line">
           <span>{place?.cfi ? whereIn(place) : `EPUB, ${megabytes(epub.size)}`}{#if kept}{' '}· kept on this phone{/if}</span>
           {#if (app.vault?.epubs.length ?? 0) > 1}<button class="linkish" onclick={() => (picking = true)}>Change file</button>{/if}

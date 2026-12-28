@@ -5,7 +5,7 @@ on GitHub as the private `book_brain` repository and looked after by Claude.
 The app reads the vault from GitHub with a fine-grained token kept on the
 phone. It shows the shelves (desk, to read, read with 1–10 ratings, passed),
 the scout's picks, a barcode scanner, and a reader for the EPUBs in the
-vault's `raw/` folder. Each action becomes a short note in the vault's `inbox/`,
+vault's `raw/` folder, with a narrator that reads them aloud. Each action becomes a short note in the vault's `inbox/`,
 for Claude to file. The app has no recommender of its own and never edits the
 wiki.
 
@@ -81,6 +81,15 @@ S24, 360 × 780 CSS pixels).
   (the `noScriptsInBooks` plugin in `vite.config.ts`), the app's content security
   policy, and the page policy in `src/lib/epub.ts`. `tests/e2e/reader.py` opens a
   hostile page to check. foliate-js is pinned to an exact version for this.
+- The narrator's code is other people's. It runs only in the worker
+  `src/narrator/worker.ts`, with no storage, under a policy from `src/sw.js` that
+  lets it connect to this site alone. The page downloads the voice's files, from
+  Hugging Face, and refuses any but the exact ones in `src/narrator/voices.ts`.
+  `tests/e2e/listening.py` checks this.
+- The narrator plays as one sound that never ends (`src/narrator/stream.ts`): Android
+  stops a page with the screen off when its sound ends. Never play line by line.
+- Narrators are made only from voices given to the public domain or whose owner
+  agreed, and the recording stays out of this repository.
 - No vault data in this repository or on the site, books included. Tests use
   `tests/sample-vault`, written by hand; never copy pages from the real vault.
 - Open Library: at most one request a second, because browsers can't identify
@@ -105,7 +114,7 @@ npm run tokens                               # design/tokens.json -> src/styles/
 BASE_PATH=/library/ npm run build            # production build in dist/
 python3 tests/e2e/companion.py /tmp/shots    # browser tests: see tests/e2e/README.md
 python3 tests/e2e/reader.py /tmp/shots       # the reader's; they can all run at once
-python3 tests/e2e/voices.py /tmp/shots       # the voice test page's
+python3 tests/e2e/listening.py /tmp/shots    # the narrator's
 ```
 
 ## Where things are
@@ -126,13 +135,17 @@ python3 tests/e2e/voices.py /tmp/shots       # the voice test page's
 - `src/lib/check.ts`: the device check. `src/lib/state.svelte.ts`: app state.
   `src/lib/views.ts`: what the screens derive from the vault.
 - `src/components/`: BookCover, Spine, Shelf, RatingControl, WaitingChips,
-  ActionSheet, NavBar, Icon, and the reader's PassageSheet, ContentsSheet and
-  EpubPicker.
+  ActionSheet, NavBar, Icon, NarratorChoice, and the reader's PassageSheet,
+  ContentsSheet, ListenSheet and EpubPicker.
 - `src/views/`: Home (the Library screen), Shelves, BookPage, RateRun (Rate
   older reads), Reader (loaded only when a book is opened), Scout, Scan and
   Settings.
-- `voices/`, `src/voices/`, `public/voices/`: the voice test, a temporary page of
-  its own to choose the narrator (`docs/voice-test.md`). The voices' code is other
-  people's: it runs only in the worker, with no storage and no outside network.
+- `src/narrator/`: reading aloud (`docs/narrator.md`). `voices.ts`: who can read, and
+  the model's files. `script.ts`, `text.ts` and `numbers.ts`: a book as lines to say.
+  `worker.ts`: makes the speech. `stream.ts` and `webm.ts`: one endless sound.
+  `listening.svelte.ts`: all of it together. `last.ts`: how the last time went.
+  `public/narrators/`: the voices; `scripts/add-narrator.py` makes one.
+- `src/sw.js`: the service worker. Keeps the app offline, and adds the headers the
+  narrator needs.
 - `tests/sample-vault/` and `src/lib/testing/fake-github.ts`: the made-up vault
   and a fake GitHub API over it, for the unit tests.

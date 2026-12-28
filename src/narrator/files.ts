@@ -1,4 +1,4 @@
-/** A file a voice needs, fixed to one version: anything else is refused. */
+/** A file the narrator needs, fixed to one version: anything else is refused. */
 export interface VoiceFile {
   /** On another site, or a path within this one. */
   url: string;
@@ -7,7 +7,7 @@ export interface VoiceFile {
 }
 
 /** Cache Storage is shared by every app on this web address, so the name says whose it is. */
-const CACHE = 'library-voice-test';
+const CACHE = 'library-narrator';
 
 function addressOf({ url }: VoiceFile): string {
   return url.startsWith('https://') ? url : new URL(import.meta.env.BASE_URL + url, location.origin).href;
@@ -31,19 +31,20 @@ export async function getFile(file: VoiceFile, progress: (bytes: number) => void
     }
   }
   const response = await fetch(address, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: stop }).catch(() => null);
-  if (!response) throw new Error("The voice couldn't be downloaded. Check the connection and try again.");
-  if (!response.ok || !response.body) throw new Error(`The voice couldn't be downloaded (error ${response.status}).`);
+  if (!response) throw new Error("The narrator couldn't be downloaded. Check the connection and try again.");
+  if (!response.ok || !response.body) throw new Error(`The narrator couldn't be downloaded (error ${response.status}).`);
+  const refused = 'A narrator file is not the one expected, so it was refused.';
   const bytes = new Uint8Array(file.bytes);
   let got = 0;
   const reader = response.body.getReader();
   for (let part = await reader.read(); !part.done; part = await reader.read()) {
-    if (got + part.value.length > file.bytes) throw new Error('A voice file is not the one expected, so it was refused.');
+    if (got + part.value.length > file.bytes) throw new Error(refused);
     bytes.set(part.value, got);
     got += part.value.length;
     progress(got);
   }
   if (got !== file.bytes) throw new Error('The download stopped early. Try again.');
-  if ((await sha256(bytes)) !== file.sha256) throw new Error('A voice file is not the one expected, so it was refused.');
+  if ((await sha256(bytes)) !== file.sha256) throw new Error(refused);
   // A phone too full to keep it can still use it this time.
   await cache.put(address, new Response(bytes)).catch(() => {});
   return bytes;
@@ -57,4 +58,22 @@ export async function isKept(files: VoiceFile[]): Promise<boolean> {
 
 export async function removeFiles(): Promise<void> {
   await caches.delete(CACHE);
+}
+
+/**
+ * Clears up after the voice test (0.4.1), a page that has gone: what it
+ * downloaded for this narrator is kept, so nobody waits for it twice, and the
+ * rest goes. Can come out once every phone has had 0.5.0.
+ */
+export async function clearVoiceTest(files: VoiceFile[]): Promise<void> {
+  const old = 'library-voice-test';
+  localStorage.removeItem(old);
+  const page = new URL(`${import.meta.env.BASE_URL}voices/`, location.origin).href;
+  for (const worker of (await navigator.serviceWorker?.getRegistrations()) ?? []) if (worker.scope === page) await worker.unregister();
+  if (!(await caches.has(old))) return;
+  for (const file of files) {
+    const kept = await caches.match(addressOf(file), { cacheName: old });
+    if (kept) await (await caches.open(CACHE)).put(addressOf(file), kept);
+  }
+  await caches.delete(old);
 }

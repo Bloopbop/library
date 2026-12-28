@@ -14,47 +14,33 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 const appVersion = `${version} (${env.GITHUB_SHA?.slice(0, 7) ?? 'local'})`;
 
 // The only hosts the app talks to: GitHub for the vault, Open Library for
-// book lookups. Covers are plain images, from Open Library and wherever the
-// vault's cover_url points. blob: is for the pages, styles and fonts of an open
-// EPUB. Never add it to script-src: a book's scripts could read the token.
-const app = [
+// book lookups, and Hugging Face for the narrator, which passes large files on
+// to a server near the phone (*.hf.co). Covers are plain images, from Open Library
+// and wherever the vault's cover_url points. blob: is for the pages, styles and
+// fonts of an open EPUB, and for the narrator's sound. Never add it to
+// script-src: a book's scripts could read the token. The narrator's own code
+// runs in a worker, whose stricter policy comes from src/sw.js.
+const policy = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' blob:",
   "font-src 'self' blob: data:",
   "frame-src blob:",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://api.github.com https://openlibrary.org",
+  "media-src blob:",
+  "connect-src 'self' https://api.github.com https://openlibrary.org https://huggingface.co https://*.hf.co",
   "worker-src 'self'",
   "manifest-src 'self'",
   "base-uri 'self'",
   "form-action 'none'",
-];
-
-// The voice test page (voices/index.html) downloads voices from Hugging Face,
-// which passes large files on to a server near the phone, and plays what they say. The voices' own code runs in a worker, whose stricter
-// policy comes from public/voices/sw.js.
-const voices = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "media-src blob:",
-  "connect-src 'self' https://huggingface.co https://*.hf.co",
-  "worker-src 'self'",
-  "base-uri 'self'",
-  "form-action 'none'",
-];
+].join('; ');
 
 // Production builds only: the dev server needs inline scripts for hot reload.
 function contentSecurityPolicy(): Plugin {
   return {
     name: 'library-content-security-policy',
     apply: 'build',
-    transformIndexHtml(html, { path }) {
-      const policy = (path.startsWith('/voices/') ? voices : app).join('; ');
-      return html.replace('<!-- content-security-policy -->', `<meta http-equiv="Content-Security-Policy" content="${policy}" />`);
-    },
+    transformIndexHtml: (html) => html.replace('<!-- content-security-policy -->', `<meta http-equiv="Content-Security-Policy" content="${policy}" />`),
   };
 }
 
@@ -79,14 +65,16 @@ export default defineConfig({
   base,
   // Served as it is in development too, so the change above always applies.
   optimizeDeps: { exclude: ['foliate-js'] },
-  build: { rolldownOptions: { input: { main: 'index.html', voices: 'voices/index.html' } } },
-  // The voice worker and what it loads sit under voices/, where the test page's
-  // service worker is in charge of them. ONNX Runtime comes as files of its own:
+  // As src/sw.js does on the phone.
+  server: { headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless' } },
+  // GitHub Pages can't, so the built app is tried without them: preview would copy the line above.
+  preview: { headers: {} },
+  // ONNX Runtime, which runs the narrator's model, comes as files of its own:
   // each processor core loads them again.
   resolve: { conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions] },
   worker: {
     format: 'es',
-    rolldownOptions: { output: { entryFileNames: 'voices/[name]-[hash].js', chunkFileNames: 'voices/[name]-[hash].js', assetFileNames: 'voices/[name]-[hash][extname]' } },
+    rolldownOptions: { output: { entryFileNames: 'narrator/[name]-[hash].js', chunkFileNames: 'narrator/[name]-[hash].js', assetFileNames: 'narrator/[name]-[hash][extname]' } },
   },
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [
@@ -95,6 +83,9 @@ export default defineConfig({
     noScriptsInBooks(),
     VitePWA({
       registerType: 'autoUpdate',
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
         name: 'Library',
@@ -113,14 +104,13 @@ export default defineConfig({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+      injectManifest: {
+        // With the narrator's code, so a book can be read aloud offline too. The model
+        // itself is downloaded when it's first wanted: src/narrator/files.ts.
+        globPatterns: ['**/*.{js,mjs,wasm,npy,css,html,svg,png,woff2}'],
+        maximumFileSizeToCacheInBytes: 20_000_000,
         // Parts of foliate-js for formats and features the app doesn't use.
-        globIgnores: ['**/{mobi,fb2,comic-book,fflate,search,tts}-*.js', 'voices/**', 'assets/voices-*'],
-        cleanupOutdatedCaches: true,
-        // Vault reads and writes always go to the network. Covers are left to
-        // the browser's own cache: opaque images would count as megabytes each.
-        navigateFallbackDenylist: [/^\/api\//, /\/voices\//],
+        globIgnores: ['**/{mobi,fb2,comic-book,fflate,search,tts}-*.js'],
       },
     }),
   ],

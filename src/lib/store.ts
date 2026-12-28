@@ -24,6 +24,9 @@ export interface Prefs {
   epubs?: Record<string, string>;
   /** Text size in the reader, in pixels. */
   textSize?: number;
+  /** Who reads aloud, and how fast, unless a book has its own choice. */
+  narrator?: string;
+  speed?: number;
 }
 
 /** A passed book's title and author, looked up once on Open Library from its slug. Empty title: no match. */
@@ -59,6 +62,9 @@ export interface Reading {
   chapter: string;
   fraction: number;
   passages: Passage[];
+  /** Who reads this book aloud, and how fast, if chosen for it. */
+  narrator?: string;
+  speed?: number;
 }
 
 export interface OutboxItem {
