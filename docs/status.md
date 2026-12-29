@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-29, version 0.8.0 is live at
+As of 2026-12-29, version 0.9.0 is live at
 `https://bloopbop.github.io/library/`. It opens EPUBs and PDFs from the vault's `raw/`,
 reads them aloud as Peter Yearsley or another narrator, keeps the place, saves
 passages to the vault and copies them for Claude. The installed app on the phone
@@ -19,8 +19,7 @@ than the phone.
 Version 0.8.0 plays audiobook files the owner adds on a book page, and saves the last 30
 seconds of one as a passage (`docs/audiobooks.md`).
 
-Version 0.9.0, on its branch and waiting to be merged, is for loans, paper books and other apps: links
-to the owner's libraries and apps, highlights from Libby, and passages from photos, pasting and Android's Share.
+Version 0.9.0 is for loans, paper books and other apps: links to the owner's libraries and apps, highlights from Libby, and passages from photos, pasting and Android's Share.
 It is the last step in `docs/requirements.md` that was agreed.
 
 ## Waiting
@@ -41,7 +40,7 @@ It is the last step in `docs/requirements.md` that was agreed.
   in Safari's engine on a computer only. On the phone: whether it plays on with the screen off, and how
   long the words of a clip take. On the iPad: whether a long book in MP3 files plays, whether
   its book page says that it's in parts, and whether it plays on when locked.
-- **A try with loans, once 0.9.0 is live** (`docs/loans.md`). On the phone and the iPad: whether the links
+- **A try with loans** (`docs/loans.md`). On the phone and the iPad: whether the links
   open Libby, hoopla and the others in their apps; what opens when Libby exports as JSON, and whether
   it can be saved or copied; and how well and how fast a photo of a page is read. On the phone:
   whether Library is in the Share list. Android can take a day or more to add it after the app updates.
