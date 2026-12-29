@@ -272,6 +272,12 @@ try:
         check("what was found in a PDF is kept on the iPad, so it's looked through once", inside("doc.querySelectorAll('p').length") > 5 and started == [], str(started))
         check("nothing in a PDF runs or reaches the network", page.evaluate("window.__ran") is None and outside == [] and connections == [], f"{outside} {len(connections)}")
         check("nothing outside was contacted", outside == [], str(outside[:3]))
+        before = len(errors)
+        for part in (0, 100, 200):
+            touch(650, 600, 200, 620); page.wait_for_timeout(part)
+            page.click("[aria-label='Close the book']"); page.get_by_role("link", name="Open the book").wait_for(); page.wait_for_timeout(450)
+            page.get_by_role("link", name="Open the book").click(); page.locator("[data-testid=where]").wait_for(); page.wait_for_timeout(300)
+        check("a book can be closed at any point in a swipe", len(errors) == before, "; ".join(errors[before:][:3]))
         check("no page errors", not errors, "; ".join(errors[:3]))
         context.close(); browser.close()
 finally:

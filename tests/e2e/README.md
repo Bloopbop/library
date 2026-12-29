@@ -29,7 +29,7 @@ python3 tests/e2e/companion.py /tmp/shots /tmp/dist    # optional: where to put 
 
 Run them from the repository root. Each builds the app with the `/library/` base,
 serves it with `vite preview` (ports 4201 to 4211), and prints one PASS or FAIL
-line per check (companion 101, reader 36, pdf 36, listening 44, ipad 36, audiobook 63, loans 55), saving screenshots of each screen. Each exits non-zero
+line per check (companion 101, reader 37, pdf 36, listening 44, ipad 37, audiobook 63, loans 55), saving screenshots of each screen. Each exits non-zero
 if any check fails. They use Google Chrome at `CHROME_PATH`, or `/usr/bin/google-chrome`, or else
 Playwright's own Chromium (`python3 -m playwright install chromium`). `ipad.py`, `audiobook.py` and `loans.py` need
 Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
@@ -65,6 +65,7 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 - endnotes, without losing the place
 - locked books, books out of reach, and removing the copies on the phone
 - starting the installed app and opening a book with the site shut down
+- closing a book at any point in a page turn, by key and by swipe
 
 `pdf.py` covers:
 - words mended and joined over the page, without running titles, page numbers or tags
@@ -121,7 +122,7 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 - the app being allowed several processor cores in Safari too, and covers showing
 - the layer that hears touches over the page, with the page still unable to run code or
   reach the network
-- taps, swipes, holding a word, dragging an end, dragging with a trackpad, links and
+- taps, swipes, closing a book in the middle of one, holding a word, dragging an end, dragging with a trackpad, links and
   highlights, and the note a passage makes
 - two pages side by side when held sideways
 - a PDF as words and as printed pages, one or two at a time, and looking closer

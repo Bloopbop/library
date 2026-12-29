@@ -65,7 +65,12 @@ function noScriptsInBooks(): Plugin {
 /**
  * foliate-js measures a page again whenever its size changes, even while the page is
  * still loading or just after it's gone, and throws. There is nothing to measure then:
- * a page is measured once it has loaded. Fails if the lines change.
+ * a page is measured once it has loaded.
+ *
+ * A page turn takes 0.3 seconds, and it too goes on when the book is closed meanwhile: it
+ * measures the page, and at the end of a chapter loads the next. `#view` is null once a
+ * book is closed (before its first page it's undefined), and the turn stops there.
+ * Fails if the lines change.
  */
 function measureOnlyWhatIsThere(): Plugin {
   const changes = [
@@ -73,6 +78,11 @@ function measureOnlyWhatIsThere(): Plugin {
     ['const { documentElement } = this.document\n', 'if (!this.document?.body) return\n        const { documentElement } = this.document\n'],
     ['requestAnimationFrame(() => {\n            this.#replaceBackground(', 'requestAnimationFrame(() => {\n            if (this.#view) this.#replaceBackground('],
     ['then(() => this.#view.expand())', 'then(() => this.#view?.expand())'],
+    ['return this.#view.element.getBoundingClientRect()[this.sideProp]', 'return this.#view?.element.getBoundingClientRect()[this.sideProp] ?? 0'],
+    ['async #scrollTo(offset, reason, smooth) {\n', 'async #scrollTo(offset, reason, smooth) {\n        if (!this.#view) return\n'],
+    [').then(() => {\n            this.#scrollBounds = ', ').then(() => {\n            if (!this.#view) return\n            this.#scrollBounds = '],
+    ['async #goTo({ index, anchor, select }) {\n', 'async #goTo({ index, anchor, select }) {\n        if (this.#view === null) return\n'],
+    ['const { index, src, anchor, onLoad, select } = await promise\n', 'const { index, src, anchor, onLoad, select } = await promise\n        if (this.#view === null) return\n'],
   ];
   return {
     name: 'library-measure-only-what-is-there',
