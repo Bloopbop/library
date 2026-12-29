@@ -48,7 +48,7 @@ export function passageNote({ text, thought }: Pick<Passage, 'text' | 'thought'>
 export function forClaude(passage: Pick<Passage, 'text' | 'thought'> & { where: string }, book: { title: string; author: string; finished: boolean }): string {
   const by = book.author ? ` by ${book.author}` : '';
   return [
-    `From ${book.title}${by} (${passage.where}):`,
+    `From ${book.title}${by}${passage.where ? ` (${passage.where})` : ''}:`,
     quote(passage.text),
     passage.thought.trim(),
     book.finished ? '' : "I'm still reading it. Please don't give away anything beyond this point.",

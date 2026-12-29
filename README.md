@@ -87,6 +87,23 @@ the files say of themselves is read with
 [music-metadata](https://github.com/Borewit/music-metadata) (MIT). `docs/audiobooks.md`
 says how it all works.
 
+## Loans, paper books and other apps
+
+*Borrow or play it*, on each book's page, looks for the book in your libraries, hoopla, Spotify
+and YouTube. Add your libraries and choose the apps in Settings, *Where you borrow and play*.
+
+*Save a passage*, on the page of a book you've started, takes words from anywhere else:
+
+- *Take a photo* of a page, or choose one. The first time, it downloads what reads it (31.2 MB).
+  Tap the first word you want, then the last. The photo never leaves the phone and isn't kept.
+- *Paste*, or type them.
+- *Bring in highlights from Libby* takes the file Libby exports, with all your highlights and notes in
+  that book, and sends them as one note. The next time, it offers only the new ones.
+- On Android, choose Library in another app's Share list. An iPad doesn't offer web apps there, so
+  copy and paste.
+
+Photos are read by PP-OCRv6, by PaddlePaddle (Apache 2.0). `docs/loans.md` says how it all works.
+
 ## Setting it up
 
 1. **Public repository.** GitHub Pages is free only for public repositories.
@@ -121,9 +138,11 @@ says how it all works.
   `inbox/`) and the names of the EPUBs and PDFs in `raw/`. It fetches one only when
   you open that book, and nothing else in `raw/`.
 - Nothing inside a book can run or reach the internet from the app.
-- The narrator, and what writes down speech, are downloaded from Hugging Face the first
+- The narrator, and what writes down speech and reads photos, are downloaded from Hugging Face the first
   time they're needed. Their code runs apart from the app's data and can't connect to any
-  other site. An audiobook's sound never leaves the phone.
+  other site. An audiobook's sound and a photo of a page never leave the phone.
+- Links to libraries and other apps carry the book's title and author, and are followed only when you
+  tap them. Which libraries you use is kept on the phone.
 - Several GitHub Pages projects under one account share one web address, so
   the browser treats them as one site. *Forget this vault* in Settings deletes
   only this app's data.

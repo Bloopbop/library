@@ -1,11 +1,11 @@
 # Browser tests
 
-Six scripts test the built app with Playwright for Python. Four use Chrome, on a
+Seven scripts test the built app with Playwright for Python. Four use Chrome, on a
 360 × 780 screen like the Galaxy S24's: `companion.py` for the shelves, notes and
 scanner, `reader.py` for reading books, `pdf.py` for PDFs, and
 `listening.py` for the narrator. `ipad.py` does the reading and listening again in
-WebKit, Safari's engine, on an 820 × 1180 screen like the iPad A16's. `audiobook.py`, for audiobooks, uses
-both in turn. `harness.py` is what they share, and
+WebKit, Safari's engine, on an 820 × 1180 screen like the iPad A16's. `audiobook.py`, for audiobooks, and
+`loans.py`, for loans, photos of pages and sharing, use both in turn. `harness.py` is what they share, and
 `sample_epub.py` and `sample_pdf.py` make the reader's books, every word of them made up.
 `make_sounds.py` made the hums in `sounds/`, which stand in for audiobooks: each second has its
 own pitch, so a test can tell which seconds it hears.
@@ -22,15 +22,16 @@ python3 tests/e2e/reader.py /tmp/shots                 # they can all run at the
 python3 tests/e2e/pdf.py /tmp/shots
 python3 tests/e2e/listening.py /tmp/shots
 python3 tests/e2e/audiobook.py /tmp/shots
+python3 tests/e2e/loans.py /tmp/shots
 python3 tests/e2e/ipad.py /tmp/shots
 python3 tests/e2e/companion.py /tmp/shots /tmp/dist    # optional: where to put the build
 ```
 
 Run them from the repository root. Each builds the app with the `/library/` base,
-serves it with `vite preview` (ports 4201 to 4209), and prints one PASS or FAIL
-line per check (companion 101, reader 36, pdf 36, listening 44, ipad 36, audiobook 63), saving screenshots of each screen. Each exits non-zero
+serves it with `vite preview` (ports 4201 to 4211), and prints one PASS or FAIL
+line per check (companion 101, reader 36, pdf 36, listening 44, ipad 36, audiobook 63, loans 55), saving screenshots of each screen. Each exits non-zero
 if any check fails. They use Google Chrome at `CHROME_PATH`, or `/usr/bin/google-chrome`, or else
-Playwright's own Chromium (`python3 -m playwright install chromium`). `ipad.py` and `audiobook.py` need
+Playwright's own Chromium (`python3 -m playwright install chromium`). `ipad.py`, `audiobook.py` and `loans.py` need
 Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 
 `companion.py` covers:
@@ -103,6 +104,19 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 - removing the sound, and adding it again as an M4B
 - the main parts of this again in WebKit
 
+`loans.py` covers:
+- the worker that reads photos finding no storage and connecting to nothing but this site;
+  refusing a model file that isn't the one expected
+- the links on a book page, adding and removing a library, and choosing the apps
+- passages typed, pasted, and pasted from Apple Books; the note, Undo and Copy for Claude
+- with a stand-in for the model that reads photos: choosing words by their first and last, a second
+  photo, a photo without words, a file that isn't a photo
+- highlights from Libby: one note, only the new ones the next time, another book's, and Undo
+- what Android shares, sent as a form by a page on another address: words, a photo, Libby's file or
+  the link to it, and that nothing is sent by itself
+- a shared photo with the site shut down
+- the main parts of this again in WebKit
+
 `ipad.py` covers:
 - the app being allowed several processor cores in Safari too, and covers showing
 - the layer that hears touches over the page, with the page still unable to run code or
@@ -116,6 +130,9 @@ Playwright's WebKit (`python3 -m playwright install --with-deps webkit`).
 
 WebKit on a computer isn't Safari on an iPad: how fast an iPad makes speech, and whether
 it plays on when locked, can only be checked there.
+
+`loans.py` downloads no model either: `docs/loans.md` has the figures for reading real photos. Whether
+the links open other apps, and Android's own Share list, can only be checked on the phone.
 
 `audiobook.py` downloads no speech model, so how well words are written down can only be
 checked by hand; `docs/audiobooks.md` has the figures from a real run.

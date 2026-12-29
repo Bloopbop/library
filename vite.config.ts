@@ -151,6 +151,13 @@ export default defineConfig({
         scope: base,
         theme_color: '#f2e1e3',
         background_color: '#f2e1e3',
+        // Android puts Library in its Share list: words, a photo of a page, or what Libby exports. src/sw.js takes them in.
+        share_target: {
+          action: `${base}share`,
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: { title: 'title', text: 'text', url: 'url', files: [{ name: 'files', accept: ['image/*', 'application/json', '.json'] }] },
+        },
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

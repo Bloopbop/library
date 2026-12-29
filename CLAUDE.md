@@ -6,7 +6,8 @@ The app reads the vault from GitHub with a fine-grained token kept on the
 device. It shows the shelves (desk, to read, read with 1–10 ratings, passed),
 the scout's picks, a barcode scanner, and a reader for the EPUBs and PDFs
 in the vault's `raw/` folder, with a narrator that reads them aloud, and a player for
-audiobook files kept on the phone. Each action becomes a short note in the vault's `inbox/`,
+audiobook files kept on the phone. Loans open in their own apps, and passages from them and
+from paper books can be brought in. Each action becomes a short note in the vault's `inbox/`,
 for Claude to file. The app has no recommender of its own and never edits the
 wiki.
 
@@ -63,7 +64,7 @@ Where this file says "phone", it means either.
   below, and the chapter and percentage in `progress`. The highlight and the place
   in the book stay on the phone. One from an audiobook is the same: the words the phone wrote
   down, a line saying so (`HEARD` in `clips.ts`), the thought, and the chapter and time in
-  `progress`. Its sound stays on the phone.
+  `progress`. Its sound stays on the phone. Highlights from Libby go as one `note`.
 - `genre` is free text on to-be-read and currently-reading pages. The app
   shows nothing about books on hand: it leaves `on_hand` alone. The vault had a
   library page (`wiki/library/library.md`) until 2026-12-19; nothing reads it
@@ -102,6 +103,13 @@ Where this file says "phone", it means either.
   runs only in `hear-worker.ts`: no storage, and no network but this site. The page downloads
   the model and refuses any files but the exact ones in `src/audiobook/speech.ts`. A clip's
   sound never leaves the phone. `tests/e2e/audiobook.py` checks this.
+- A photo of a page is read only in `src/photo/read-worker.ts`: no storage, and no network but this
+  site. The page downloads the model and refuses any files but the exact ones in
+  `src/photo/model.ts`. A photo never leaves the phone and isn't kept. `tests/e2e/loans.py`
+  checks this.
+- What another app shares, or the reader pastes, is only shown and put in a form. Never send it by
+  itself: any site can send the app a form.
+- Which libraries the reader uses stays on the phone. Never name them here; tests use "anytown".
 - The narrator plays as one sound that never ends (`src/narrator/stream.ts`): Android
   stops a page with the screen off when its sound ends. Never play line by line. An
   audiobook's files are joined into one for the same reason.
@@ -134,6 +142,7 @@ python3 tests/e2e/reader.py /tmp/shots       # the reader's; they can all run at
 python3 tests/e2e/pdf.py /tmp/shots          # PDFs
 python3 tests/e2e/listening.py /tmp/shots    # the narrator's
 python3 tests/e2e/audiobook.py /tmp/shots    # audiobooks, in Chrome and in Safari's engine
+python3 tests/e2e/loans.py /tmp/shots        # loans, photos and sharing, in both too
 python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's engine
 ```
 
@@ -151,6 +160,8 @@ python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's
   safely with foliate-js. `passages.ts`: a passage as a note and as text for
   Claude. `book-styles.ts`: how pages look.
 - `src/lib/openlibrary.ts`, `scanner.ts`, `isbn.ts`: lookups and barcodes.
+- `src/lib/borrow.ts`: links to libraries and apps. `libby.ts`: what Libby exports. `arrivals.ts`:
+  what's pasted, chosen or shared from another app.
 - `src/lib/device.ts`: "phone", "iPad" or "Mac", for the app's wording only.
   `words.ts`: the word under a finger, for PageTouch.
 - `src/lib/tones.ts`: spine tones and sizes from `spine_color`, pages and slug.
@@ -160,9 +171,10 @@ python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's
   ActionSheet, NavBar, Icon, NarratorChoice, and the reader's PassageSheet,
   ContentsSheet, ListenSheet, FilePicker and PageTouch. For audiobooks: AudiobookFiles (on
   the book page), NowPlaying, ChaptersSheet, SpeedSheet and ClipSheet.
+  For loans: Elsewhere (the links), AddPassage, PickWords and FromLibby, and BorrowCard in Settings.
 - `src/views/`: Home (the Library screen), Shelves, BookPage, RateRun (Rate
-  older reads), Reader (loaded only when a book is opened), Player (an audiobook), Scout,
-  Scan and Settings.
+  older reads), Reader (loaded only when a book is opened), Player (an audiobook), Shared
+  (what another app shared), Scout, Scan and Settings.
 - `src/pdf/`: PDFs. `words.ts`: from letters on paper to paragraphs, headings, notes and
   chapters (raise `LOOKED` when that changes). `pdf-worker.ts`: runs pdf.js. `book.ts`: a
   PDF as a book for foliate-js, as words or as printed pages.
@@ -177,10 +189,13 @@ python3 tests/e2e/ipad.py /tmp/shots         # reading and listening in Safari's
   `adding.svelte.ts`: keeps one, in the first form this browser plays. `player.svelte.ts`: the
   one player. `clips.ts`: the last 30 seconds, and its note. `hearing.ts`, `hear.ts` and
   `speech.ts`: writing down what was said, and the model's files.
-- `src/lib/downloads.ts`: files fetched once and checked, for the narrator and the speech
-  model. `onnx.ts` and `memory.ts`: ONNX Runtime, which runs both. `one-sound.ts`: only one
+- `src/photo/`: photos of pages (`docs/loans.md`). `lines.ts`: finds the lines and cuts them out.
+  `words.ts`: letters, paragraphs. `reading.ts`: both together, whichever way up.
+  `model.ts`: the model's files.
+- `src/lib/downloads.ts`: files fetched once and checked, for the narrator and the models.
+  `one-job.ts`: a worker started for one piece of work. `onnx.ts` and `memory.ts`: ONNX Runtime, which runs them. `one-sound.ts`: only one
   thing plays at a time. `boxes.ts`: writing MP4 files.
-- `src/sw.js`: the service worker. Keeps the app offline, and adds the headers that
-  the narrator and the other workers need.
+- `src/sw.js`: the service worker. Keeps the app offline, adds the headers that
+  the narrator and the other workers need, and takes in what Android shares.
 - `tests/sample-vault/` and `src/lib/testing/fake-github.ts`: the made-up vault
   and a fake GitHub API over it, for the unit tests.

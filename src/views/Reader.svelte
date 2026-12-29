@@ -427,12 +427,7 @@
 
   async function copy(passage: Passage) {
     if (!book) return;
-    try {
-      await navigator.clipboard.writeText(forClaude({ ...passage, where: whereIn(passage) }, { ...refOf(book), finished: book.shelf === 'read' }));
-      app.say('Copied. Paste it into a chat with Claude.');
-    } catch {
-      app.say(`The ${device} didn't allow copying. Try again.`);
-    }
+    await app.copy(forClaude({ ...passage, where: whereIn(passage) }, { ...refOf(book), finished: book.shelf === 'read' }));
     letGo();
   }
 </script>

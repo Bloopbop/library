@@ -67,15 +67,8 @@
   }
   async function copy({ text, thought, ...place }: Clip): Promise<boolean> {
     if (!book) return false;
-    try {
-      const words = { text, thought: [text && HEARD, thought].filter(Boolean).join('\n\n'), where: whereHeard(place) };
-      await navigator.clipboard.writeText(forClaude(words, { ...refOf(book), finished: book.shelf === 'read' }));
-      app.say('Copied. Paste it into a chat with Claude.');
-      return true;
-    } catch {
-      app.say(`The ${device} didn't allow copying. Try again.`);
-      return false;
-    }
+    const words = { text, thought: [text && HEARD, thought].filter(Boolean).join('\n\n'), where: whereHeard(place) };
+    return app.copy(forClaude(words, { ...refOf(book), finished: book.shelf === 'read' }));
   }
 </script>
 

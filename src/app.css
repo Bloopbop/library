@@ -147,7 +147,7 @@ a.lib-spine { text-decoration: none; }
 .field { display: grid; gap: 6px; margin-top: var(--space-4); border: 0; padding: 0; }
 fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .radio { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 400 16px / 22px var(--font-sans); }
-.radio input { width: 20px; height: 20px; accent-color: var(--pink-800); }
+.radio input { flex: none; width: 20px; min-height: 0; height: 20px; margin: 0; padding: 0; box-shadow: none; accent-color: var(--pink-800); }
 
 /* ---------- Book page ---------- */
 .hero { display: flex; align-items: flex-end; gap: 22px; padding: 20px var(--space-5) 0; }
@@ -212,6 +212,27 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .sheet-section { margin-top: var(--space-5); }
 .go-to { display: flex; align-items: end; gap: var(--space-3); margin-top: var(--space-5); }
 .go-to .field { flex: 1; margin-top: 0; }
+
+/* ---------- Loans, paper books and other apps ---------- */
+.bookpage .elsewhere { margin-block: var(--space-5) var(--space-2); }
+.elsewhere { display: grid; gap: var(--space-2); }
+.elsewhere .row { gap: var(--space-2); }
+.elsewhere .lib-chip { min-height: 44px; text-decoration: none; }
+.elsewhere .lib-chip svg { width: 16px; height: 16px; }
+.pick { max-height: 46dvh; margin-top: var(--space-3); padding: var(--space-3) var(--space-4); overflow-y: auto; border-radius: var(--radius-md); background: var(--surface-sunk); font: 400 19px / 28px var(--font-display); }
+.pick p + p { margin-top: var(--space-2); }
+.pick button { padding: 4px 2px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pick [aria-pressed='true'] { border-radius: 0; background: var(--accent); color: var(--on-accent); box-shadow: 3px 0 var(--accent), -3px 0 var(--accent); }
+.marks { display: grid; gap: var(--space-4); max-height: 46dvh; margin-top: var(--space-4); padding: var(--space-4); overflow-y: auto; border-radius: var(--radius-md); background: var(--surface-sunk); }
+.marks blockquote { margin: 2px 0 0; font: 400 19px / 25px var(--font-display); white-space: pre-line; }
+.steps { display: grid; gap: var(--space-3); padding-left: var(--space-5); font: 400 16px / 24px var(--font-sans); list-style: decimal; }
+.between-line { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; }
+.block-card form.wide { width: 100%; }
+.block-card form .field:first-child { margin-top: 0; }
+.block-card form .meta { margin-top: 6px; }
+.block-card form .field .meta { margin-top: 0; }
+.block-card form .lib-btn { margin-top: var(--space-4); }
+.libby-before { margin-top: var(--space-3); }
 
 /* ---------- Audiobooks ---------- */
 .open-book + .open-book { margin-top: var(--space-3); }

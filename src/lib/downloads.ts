@@ -57,6 +57,18 @@ export class Downloads {
     return bytes;
   }
 
+  /** Several files at once. `progress` gets how much of them all is here, from 0 to 1. */
+  async all<Name extends string>(files: Record<Name, Download>, progress: (fraction: number) => void, stop: AbortSignal): Promise<Record<Name, Uint8Array<ArrayBuffer>>> {
+    const parts = Object.entries(files) as [Name, Download][];
+    const whole = parts.reduce((sum, [, file]) => sum + file.bytes, 0);
+    const got = new Map<Name, number>();
+    const get = async ([name, file]: [Name, Download]) => {
+      const count = (bytes: number) => progress([...got.set(name, bytes).values()].reduce((a, b) => a + b, 0) / whole);
+      return [name, await this.get(file, count, stop)] as const;
+    };
+    return Object.fromEntries(await Promise.all(parts.map(get))) as Record<Name, Uint8Array<ArrayBuffer>>;
+  }
+
   async has(files: Download[]): Promise<boolean> {
     // Opening the cache would make an empty one.
     const found = await Promise.all(files.map((f) => caches.match(addressOf(f), { cacheName: this.cache })));

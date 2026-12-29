@@ -19,6 +19,10 @@ than the phone.
 Version 0.8.0 plays audiobook files the owner adds on a book page, and saves the last 30
 seconds of one as a passage (`docs/audiobooks.md`).
 
+Version 0.9.0, on its branch and waiting to be merged, is for loans, paper books and other apps: links
+to the owner's libraries and apps, highlights from Libby, and passages from photos, pasting and Android's Share.
+It is the last step in `docs/requirements.md` that was agreed.
+
 ## Waiting
 
 - **How fast the phone makes speech.** Listening reads on with the screen off
@@ -37,13 +41,16 @@ seconds of one as a passage (`docs/audiobooks.md`).
   in Safari's engine on a computer only. On the phone: whether it plays on with the screen off, and how
   long the words of a clip take. On the iPad: whether a long book in MP3 files plays, whether
   its book page says that it's in parts, and whether it plays on when locked.
-- **Next to build:** loans: links, Libby import, photos and sharing (`docs/requirements.md`,
-  step 6).
+- **A try with loans, once 0.9.0 is live** (`docs/loans.md`). On the phone and the iPad: whether the links
+  open Libby, hoopla and the others in their apps; what opens when Libby exports as JSON, and whether
+  it can be saved or copied; and how well and how fast a photo of a page is read. On the phone:
+  whether Library is in the Share list. Android can take a day or more to add it after the app updates.
 - **The reader** needs a look on the phone: whether selecting words with Android's
   own handles and swiping between pages feel right.
 - **Passages on other shelves.** The app now sends a `note` for books on To read
   and Read, not only the desk. The owner should check that the vault's
-  `screening-room-inbox` skill files those, and passages from audiobooks, whose place is a time and not a percentage.
+  `screening-room-inbox` skill files those, passages from audiobooks, whose place is a time and not a percentage, and
+  highlights from Libby, which come many to a note.
 - **The user guide** (a Claude doc, "Library app user guide") has suggested
   edits for 0.3.2, which is now live, so they can be accepted. It needs a part on
   reading and listening.

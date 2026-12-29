@@ -3,6 +3,7 @@
 
 import type { Audiobook } from '../audiobook/types';
 import type { PdfText } from '../pdf/words';
+import type { AppId, Library } from './borrow';
 import type { Passage } from './passages';
 import type { AppNote, BookFile } from './types';
 
@@ -29,6 +30,11 @@ export interface Prefs {
   /** Who reads aloud, and how fast, unless a book has its own choice. */
   narrator?: string;
   speed?: number;
+  /** Where the reader borrows and plays books. */
+  libraries?: Library[];
+  apps?: AppId[];
+  /** When the newest highlight brought in from Libby was made, by the book's slug. */
+  libby?: Record<string, number>;
 }
 
 /** A passed book's title and author, looked up once on Open Library from its slug. Empty title: no match. */
