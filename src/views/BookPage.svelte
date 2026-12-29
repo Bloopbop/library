@@ -1,6 +1,7 @@
 <script lang="ts">
   import AudiobookFiles from '../components/AudiobookFiles.svelte';
   import BookCover from '../components/BookCover.svelte';
+  import Elsewhere from '../components/Elsewhere.svelte';
   import Icon from '../components/Icon.svelte';
   import FilePicker from '../components/FilePicker.svelte';
   import WaitingChips from '../components/WaitingChips.svelte';
@@ -132,6 +133,17 @@
         <button class="lib-btn lib-btn-quiet" onclick={() => (app.ask = { action: 'pass', ref: refOf(book) })}>Not for me</button>
       </div>
     {/if}
+
+    {#if book.shelf !== 'to-read' || notes.some((w) => w.note.action === 'start')}
+      <div class="pad open-book" data-testid="passages">
+        <button class="lib-btn" onclick={() => (app.adding = { book })}><Icon name="passage" /> Save a passage</button>
+        <p class="meta file-line">
+          <span>From a paper book, a loan or another app.</span>
+          <button class="linkish" onclick={() => (app.adding = { book, libby: true })}>Bring in highlights from Libby</button>
+        </p>
+      </div>
+    {/if}
+    <Elsewhere {book} />
 
     {#if book.response}
       <figure class="card quote">

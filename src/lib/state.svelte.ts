@@ -4,6 +4,7 @@ import { GitHubError } from './github';
 import { localIso } from './notes';
 import * as store from './store';
 import type { KeptBook, OutboxItem, Settings } from './store';
+import type { Arrival } from './arrivals';
 import { fileFor } from './book-files';
 import { forgetListened } from '../narrator/last';
 import { fetchBook, flush, loadCached, queue, sync, takeBack as withdraw } from './sync';
@@ -27,6 +28,14 @@ export interface Ask {
   ref: BookRef;
 }
 
+/** A passage being added to a book from outside the app, with what came for it, if anything has. */
+export interface Adding {
+  book: Book;
+  from?: Arrival;
+  /** To ask for what Libby exports. */
+  libby?: boolean;
+}
+
 const RESYNC_MS = 2 * 60_000;
 
 class AppState {
@@ -41,6 +50,7 @@ class AppState {
   online = $state(typeof navigator === 'undefined' ? true : navigator.onLine);
   toast = $state.raw<{ text: string; undo?: () => void } | null>(null);
   ask = $state.raw<Ask | null>(null);
+  adding = $state.raw<Adding | null>(null);
   /** Listen was tapped on a book page: the reader starts the narrator once the book is open. */
   listenNext = false;
   /** Play was tapped on a book page: the audiobook starts once it's open. */
@@ -235,6 +245,18 @@ class AppState {
     this.prefs = { theme: 'auto' };
     applyTheme('auto');
     forgetListened();
+  }
+
+  /** Puts words on the clipboard, for a chat with Claude. Says whether it could. */
+  async copy(words: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(words);
+      this.say('Copied. Paste it into a chat with Claude.');
+      return true;
+    } catch {
+      this.say(`The ${device} didn't allow copying. Try again.`);
+      return false;
+    }
   }
 
   say(text: string, undo?: () => void) {

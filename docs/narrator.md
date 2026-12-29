@@ -64,8 +64,12 @@ If it ever stops: in Android's Settings, Apps, Chrome, Battery, choose
 
 ## On an iPad
 
-It needs Safari 26 or later. Four things differ from Chrome, all of them settled in
-Safari's engine (WebKit 26.6) on a computer, not yet on an iPad:
+It needs Safari 26 or later. On the owner's iPad on 2026-12-29 (0.8.0, Safari 27.2), the
+first words took 4 seconds, speech was made 2.8 times as fast as it's spoken with the
+screen on or off, and it read on for the 2 minutes the screen was off.
+
+Four things differ from Chrome, all of them settled in Safari's engine (WebKit 26.6) on
+a computer first:
 
 - **Speed.** One processor core made speech 0.8 times as fast as it's spoken, and
   four made it 1.8 times as fast, so the headers below matter as much as on the phone.

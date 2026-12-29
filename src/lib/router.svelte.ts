@@ -10,12 +10,13 @@ export type Route =
   | { name: 'scan' }
   | { name: 'settings' }
   | { name: 'rate' }
+  | { name: 'shared' }
   | { name: 'book'; slug: string }
   | { name: 'read'; slug: string }
   | { name: 'listen'; slug: string };
 
 /** A section of the bottom bar. A book, its reader and its audiobook belong to the section they were opened from; the rating run to Shelves. */
-export type Section = Exclude<Route['name'], BookRoute['name'] | 'rate'>;
+export type Section = Exclude<Route['name'], BookRoute['name'] | 'rate' | 'shared'>;
 type BookRoute = Extract<Route, { slug: string }>;
 
 /** Whether the route is about one book: its page, the book itself, or its audiobook. */
@@ -25,6 +26,7 @@ export function isBook(route: Route): route is BookRoute {
 
 /** The bar's section for a page that isn't a book page. */
 export function sectionOf(route: Exclude<Route, BookRoute>): Section {
+  if (route.name === 'shared') return 'home';
   return route.name === 'rate' ? 'shelf' : route.name;
 }
 
@@ -35,6 +37,7 @@ export function parseRoute(hash: string): Route {
     case 'scan':
     case 'settings':
     case 'rate':
+    case 'shared':
       return { name };
     case 'shelf':
       return { name: 'shelf', tab: SHELF_TABS.includes(arg as ShelfTab) ? (arg as ShelfTab) : 'to-read' };
@@ -112,6 +115,13 @@ class Router {
 
   go(route: Route) {
     location.hash = href(route);
+  }
+
+  /** Goes to a page in place of this one, so that Back doesn't return here. */
+  replace(route: Route) {
+    history.replaceState(history.state, '', href(route));
+    this.route = route;
+    this.changes++;
   }
 
   /** Back to the page before, when it's in the app; otherwise to the given page. */

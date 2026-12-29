@@ -285,6 +285,15 @@ try:
         page.goto(URL + "#/book/bleak-house-charles-dickens"); card.wait_for()
         check("removing the copy keeps your place", "% in" in card.inner_text() and "kept on this phone" not in card.inner_text(), card.inner_text().replace("\n", " "))
 
+        # A turn takes 0.3 s, and foliate-js goes on with it after the book is closed.
+        before, closed = len(errors), 0
+        for turn in (lambda: page.keyboard.press("ArrowRight"), lambda: swipe(300, 60)):
+            for part in (0, 100, 200, 290):
+                page.goto(URL + "#/read/bleak-house-charles-dickens"); page.wait_for_selector("[data-testid=where] >> text=%"); page.wait_for_timeout(150)
+                turn(); page.wait_for_timeout(part); page.goto(URL + "#/book/bleak-house-charles-dickens"); card.wait_for(); page.wait_for_timeout(450)
+                closed += 1
+        check("a book can be closed at any point in a page turn", closed == 8 and len(errors) == before, "; ".join(errors[before:][:3]))
+
         check("no page errors", not errors, "; ".join(errors[:3]))
         ctx.close()
 

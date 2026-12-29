@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import ActionSheet from './components/ActionSheet.svelte';
+  import AddPassage from './components/AddPassage.svelte';
+  import FromLibby from './components/FromLibby.svelte';
   import NavBar from './components/NavBar.svelte';
   import NowPlaying from './components/NowPlaying.svelte';
   import { isBook, router, sectionOf, type Section } from './lib/router.svelte';
@@ -13,6 +15,7 @@
   import Scan from './views/Scan.svelte';
   import Scout from './views/Scout.svelte';
   import Settings from './views/Settings.svelte';
+  import Shared from './views/Shared.svelte';
   import Shelves from './views/Shelves.svelte';
 
   onMount(() => {
@@ -64,6 +67,8 @@
       {#key route.tab}<Shelves tab={route.tab} />{/key}
     {:else if route.name === 'scan'}
       <Scan />
+    {:else if route.name === 'shared'}
+      <Shared />
     {:else if route.name === 'rate'}
       <RateRun />
     {:else if route.name === 'read'}
@@ -101,6 +106,12 @@
       >
     {/if}
   </div>
+{/if}
+
+{#if app.adding}
+  {#key app.adding}
+    {#if app.adding.libby || app.adding.from?.libby}<FromLibby adding={app.adding} />{:else}<AddPassage adding={app.adding} />{/if}
+  {/key}
 {/if}
 
 {#if app.ask}

@@ -10,12 +10,14 @@
   import { isPdf } from '../lib/book-files';
   import { audiobooks, copies, type Prefs } from '../lib/store';
   import { canWriteDown, SPEECH_BYTES, SPEECH_CREDIT, speechFiles } from '../audiobook/speech';
+  import BorrowCard from '../components/BorrowCard.svelte';
   import NarratorChoice from '../components/NarratorChoice.svelte';
   import { narratorFiles } from '../narrator/files';
   import { describe, forClaude, lastListened } from '../narrator/last';
   import { Listening } from '../narrator/listening.svelte';
   import { sampleScript } from '../narrator/script';
   import { CREDIT, MODEL, MODEL_BYTES, voiceOf } from '../narrator/voices';
+  import { canReadPhotos, PRINT_BYTES, PRINT_CREDIT, printFiles } from '../photo/model';
 
   const settings = $derived(app.settings);
 
@@ -56,6 +58,15 @@
     await countAudiobooks();
   }
 
+  // --- Photos of pages
+  let readsPhotos = $state(false);
+  const checkPhotos = async () => (readsPhotos = await canReadPhotos());
+  void checkPhotos();
+  async function removePhotos() {
+    await printFiles.remove();
+    await checkPhotos();
+  }
+
   // --- The narrator
   const voice = $derived(voiceOf(app.prefs.narrator));
   const speed = $derived(app.prefs.speed ?? 1);
@@ -93,15 +104,6 @@
     stopSample();
     await narratorFiles.remove();
     await checkNarrator();
-  }
-  async function copyLast() {
-    if (!last) return;
-    try {
-      await navigator.clipboard.writeText(forClaude(last));
-      app.say('Copied. Paste it into a chat with Claude.');
-    } catch {
-      app.say(`The ${device} didn't allow copying. Try again.`);
-    }
   }
 
   const unsent = $derived(app.outbox.filter((i) => i.state !== 'sent'));
@@ -263,6 +265,17 @@
     {#if writesDown}<button class="lib-btn lib-btn-quiet" onclick={removeSpeech}>Remove that download</button>{/if}
   </section>
 
+  <BorrowCard />
+
+  <section class="card block-card" data-testid="photos-card">
+    <h2 class="label">Photos of pages</h2>
+    <p class="meta">
+      Save a passage, on a book's page, can read the words in a photo of a paper page. The photo never leaves this {device}, and isn't kept.
+      {readsPhotos ? `The download for that takes ${megabytes(PRINT_BYTES)}.` : `The first time, it downloads ${megabytes(PRINT_BYTES)}, so use Wi-Fi.`}
+    </p>
+    {#if readsPhotos}<button class="lib-btn lib-btn-quiet" onclick={removePhotos}>Remove that download</button>{/if}
+  </section>
+
   <section class="card block-card" data-testid="narrator-card">
     <h2 class="label">Listening</h2>
     <p class="meta">
@@ -282,7 +295,7 @@
     {#if last}
       <h3 class="label">Last time you listened</h3>
       <div class="meta" data-testid="last-listened">{#each describe(last) as line (line)}<p>{line}</p>{:else}<p>It stopped before the first words.</p>{/each}</div>
-      <button class="lib-btn" onclick={copyLast}><Icon name="copy" /> Copy for Claude</button>
+      <button class="lib-btn" onclick={() => last && app.copy(forClaude(last))}><Icon name="copy" /> Copy for Claude</button>
     {/if}
     {#if narratorKept && !sample}<button class="lib-btn lib-btn-quiet" onclick={removeNarrator}>Remove the download</button>{/if}
   </section>
@@ -308,7 +321,7 @@
 
   <section class="card block-card">
     <h2 class="label">About</h2>
-    <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. The narrator, and what writes down speech, are downloaded from Hugging Face. {CREDIT} {SPEECH_CREDIT} Open Library's data is free to reuse (CC0).</p>
+    <p class="meta">Library, version {__APP_VERSION__}. It talks only to GitHub, for the vault, and Open Library, for book details and covers. The narrator, and what writes down speech and reads photos, are downloaded from Hugging Face. {CREDIT} {SPEECH_CREDIT} {PRINT_CREDIT} Open Library's data is free to reuse (CC0).</p>
     {#if confirmForget}
       <p class="notice">This deletes the token, the cached vault, any unsent notes, and the books, audiobooks, places and passages kept on this {device}. The vault itself isn't touched.</p>
       <div class="row">

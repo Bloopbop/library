@@ -1,4 +1,5 @@
 import '../lib/no-storage';
+import type { Reply } from '../lib/one-job';
 import { runtime } from '../lib/onnx';
 import { asText, BANDS, picture, piecesIn } from './hearing';
 
@@ -11,7 +12,6 @@ export interface Request {
   /** One channel, at the rate in hearing.ts. */
   sound: Float32Array;
 }
-export type Reply = { text: string } | { error: string };
 
 /** How much the second part of the model remembers of what was said. */
 const MEMORY = [1, 1, 640];

@@ -2,7 +2,7 @@
 
 Draft, 2026-12-28. It says what Library should become: the place the reader reads,
 listens and saves passages, using books they already have or can borrow. The
-reader, the narrator and the audiobook player are built; each requirement below says what is.
+reader, the narrator, the audiobook player and loans are built; each requirement below says what is.
 
 ## Settled
 
@@ -35,9 +35,9 @@ reader, the narrator and the audiobook player are built; each requirement below 
 | Unlocked EPUBs | In Library | Exact words, by touch or voice | Yes |
 | PDFs | In Library | Exact words, where the PDF has any | Yes |
 | Audiobook files the reader owns | In Library | The last 30 seconds, as sound and text | About the clip |
-| Libby | Opens Libby | Its export of highlights and notes (audiobooks to be confirmed) | About what was saved |
-| cloudLibrary, hoopla | Opens their app | Screenshot or spoken note | About what was saved |
-| Spotify, YouTube | Opens their app | The time and a spoken note | About the note only: Spotify's policy bars giving its content to an AI model |
+| Libby | Opens Libby | Its export of highlights and notes (from an audiobook, only the places and notes) | About what was saved |
+| cloudLibrary, hoopla | Opens their app or site | A photo or screenshot of the page, or typed | About what was saved |
+| Spotify, YouTube | Opens their app | The time and a typed note | About the note only: Spotify's policy bars giving its content to an AI model |
 | Paper books | On paper | A photo of the page | About what was saved |
 
 ## Requirements
@@ -50,6 +50,7 @@ reader, the narrator and the audiobook player are built; each requirement below 
 - **R2.** Start any EPUB as audio at any time, offline and with the screen off.
   *Built in 0.5.0, and confirmed with the screen off on the phone.*
 - **R3.** Each book page shows every way to get that book and opens the right app.
+  *Links: built in 0.9.0. Whether they open the apps is to be tried.*
 - **R4.** Each format keeps its own bookmark. A bookmark can be sent on its own,
   without a note. (Today "Where you are" needs words with it.) *Each has its own: built
   in 0.8.0. Sending one alone isn't.*
@@ -65,7 +66,8 @@ R6 and R7, the full cast, were dropped.
 
 - **R8.** Save a passage by highlighting, by saying "save that", by photo, or by
   sharing text from another app. *Highlighting: built in 0.4.0. The last 30 seconds of an
-  audiobook: built in 0.8.0.*
+  audiobook: built in 0.8.0. By photo, by pasting, from Libby, and shared by another app on
+  Android: built in 0.9.0. By saying "save that": not built.*
 - **R9.** Add a thought by voice or typing. The passage, its place and the thought
   go to the vault's `inbox/` as one note for Claude to file. *Typing: built in
   0.4.0.*
@@ -124,7 +126,8 @@ phone in 0.4.1, and Peter Yearsley (Pocket TTS) was chosen.
 
 | Project | Licence | Why, and why not |
 |---|---|---|
-| tesseract.js 7.0.0 | Apache-2.0 | Reads the text in a photo of a page, on the phone. |
+| **PP-OCRv6 small** (in use) | Apache-2.0 | Reads the text in a photo of a page, on the phone, with the runtime the narrator already uses. The figures are in `loans.md`. |
+| tesseract.js 7.0.0 | Apache-2.0 | Does the same. Not tried: it would bring a second runtime. |
 | Chrome's speech recognition | Built in | Turns speech into text, but on Android the speech goes to a server: in May 2026 Chrome's team said on-device recognition wasn't supported there. |
 
 The app's own code has no licence yet. Copying code from an AGPL project would
@@ -158,7 +161,7 @@ added there, like any audiobook (R1).
    without guessing where paragraphs end. *Built in 0.7.0.*
 5. **Playing audiobook files**, and saving the last 30 seconds. *Built in 0.8.0:
    `audiobooks.md`.*
-6. **Loans:** links, Libby import, photos and sharing.
+6. **Loans:** links, Libby import, photos and sharing. *Built in 0.9.0: `loans.md`.*
 
 ## Sources
 
