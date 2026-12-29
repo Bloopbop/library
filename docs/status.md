@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-28, version 0.8.0 is live at
+As of 2026-12-29, version 0.8.0 is live at
 `https://bloopbop.github.io/library/`. It opens EPUBs and PDFs from the vault's `raw/`,
 reads them aloud as Peter Yearsley or another narrator, keeps the place, saves
 passages to the vault and copies them for Claude. The installed app on the phone
@@ -25,10 +25,10 @@ seconds of one as a passage (`docs/audiobooks.md`).
   (confirmed on 0.5.0), but the copied result came without its details, which 0.5.1
   should fix. After the next listening, the owner pastes Settings, Listening, *Copy for
   Claude* to Claude.
-- **A try on the iPad.** 0.6.0 was tested in Safari's engine on a
-  computer only. To find out: whether it reads on when the iPad is locked, how fast it makes
-  speech (*Copy for Claude* says), whether choosing words by holding feels right, and
-  whether the installed app turns sideways.
+- **A longer try on the iPad.** Listening works there: on 0.8.0 it read on for 2 minutes with the
+  screen off, and made speech 2.8 times as fast as it's spoken. Still to find out:
+  whether it reads on for half an hour or more, whether choosing words by holding feels
+  right, and whether the installed app turns sideways.
 - **A try with real PDFs.** The words of a PDF are worked out from where its letters are
   on the page, tried on made-up books and four public ones. The owner opens a few of theirs, looks
   for joined or broken paragraphs, and says which. On the iPad, pinching a printed page
